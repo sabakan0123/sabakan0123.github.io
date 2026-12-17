@@ -116,7 +116,11 @@ async function init() {
   );
   const code = params.get("code");
   if (callback || location.search)
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (callback ? "" : location.hash),
+    );
   readView();
   $("auth").disabled = true;
   document.body.classList.add("reader");
@@ -169,7 +173,10 @@ async function init() {
       status("記事を取得できません。ページを再読み込みしてください。");
     }
   $("auth").disabled = false;
+  readView();
   render();
+  if (author && location.hash !== "#profile")
+    profileSection()?.scrollIntoView();
 }
 const dateKey = (d) =>
   [
@@ -207,10 +214,13 @@ function entries(arr) {
     "</div>"
   );
 }
+function profileSection() {
+  const target = document.getElementById(location.hash.slice(1));
+  return target?.closest("#bio section") ? target : null;
+}
 function readView() {
-  author = location.hash === "#profile";
-  archive =
-    author || location.hash === "#articles" || location.hash === "#information";
+  author = location.hash === "#profile" || Boolean(profileSection());
+  archive = location.hash === "#articles" || location.hash === "#information";
 }
 function render() {
   const currentView = author ? "author" : archive ? "all" : "cal";
@@ -228,6 +238,17 @@ function render() {
     ? "Sabakan の公開記事"
     : "Sabakan の技術記事と執筆予定";
   $("about").hidden = !author;
+  $("bio").hidden = !author;
+  $("content").hidden = author;
+  document.title = author
+    ? "Sabakan. — Portfolio"
+    : archive
+      ? "Sabakan. — Writing Archive"
+      : "Sabakan. — Writing Calendar";
+  if (author) {
+    $("content").replaceChildren();
+    return;
+  }
   const y = month.getFullYear(),
     m = month.getMonth(),
     start = (month.getDay() + 6) % 7,
@@ -494,6 +515,8 @@ document.querySelector('footer a[href="#top"]').onclick = (event) => {
 window.addEventListener("popstate", () => {
   readView();
   render();
+  if (author && location.hash !== "#profile")
+    profileSection()?.scrollIntoView();
 });
 init();
 window.addEventListener("pageshow", (event) => {

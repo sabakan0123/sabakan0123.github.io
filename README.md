@@ -6,7 +6,7 @@ SabakanのPortfolioサイト。モネの睡蓮と、白い手先・黒い腕の�
 
 ## ファイル
 
-- `index.html`：記事カレンダー・記事一覧・著者紹介と記事・GitHubログイン
+- `index.html`：記事カレンダー・記事一覧・プロフィール・実績・制作物・登壇・経歴・GitHubログイン
 - `calendar/`：記事データ・表示処理・旧URLおよびGitHub認証の戻り先
 - `profile/index.html`：プロフィール・活動・制作物・登壇・経歴
 - `styles.css`：レイアウトとレスポンシブ表示
