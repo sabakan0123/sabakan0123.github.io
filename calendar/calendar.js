@@ -239,6 +239,7 @@ function render() {
     : "Sabakan の技術記事と執筆予定";
   $("about").hidden = !author;
   $("bio").hidden = !author;
+  if (author) scheduleHighlight();
   $("content").hidden = author;
   document.title = author
     ? "Sabakan. — Portfolio"
@@ -518,6 +519,54 @@ window.addEventListener("popstate", () => {
   if (author && location.hash !== "#profile")
     profileSection()?.scrollIntoView();
 });
+const jumpBar = document.querySelector(".jump");
+const shortcuts = Array.from(jumpBar.querySelectorAll("a"));
+const sections = shortcuts.map((a) => document.querySelector(a.hash));
+let highlightFrame;
+function scheduleHighlight() {
+  if (!author || highlightFrame) return;
+  highlightFrame = requestAnimationFrame(() => {
+    highlightFrame = null;
+    const threshold = jumpBar.getBoundingClientRect().bottom + 65;
+    let current = sections.findLastIndex(
+      (section) => section.getBoundingClientRect().top <= threshold,
+    );
+    if (
+      window.scrollY + innerHeight >=
+      document.documentElement.scrollHeight - 2
+    ) {
+      const target = sections.findIndex(
+        (section) =>
+          "#" + section.id === location.hash &&
+          section.getBoundingClientRect().top >= threshold - 65,
+      );
+      current = target < 0 ? sections.length - 1 : target;
+    }
+    shortcuts.forEach((link, i) => {
+      if (i === current) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  });
+}
+shortcuts.forEach((link, i) =>
+  link.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    const section = sections[i];
+    section.tabIndex = -1;
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+    scheduleHighlight();
+  }),
+);
+window.addEventListener("scroll", scheduleHighlight, { passive: true });
+window.addEventListener("resize", scheduleHighlight);
 init();
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
