@@ -5,6 +5,7 @@ const client = "Iv23liJCqXGLB78j9ATd";
 let data = [],
   month = new Date(),
   archive = false,
+  author = false,
   session = "",
   sha = "",
   canEdit = false,
@@ -92,7 +93,7 @@ async function init() {
   const code = params.get("code");
   if (callback || location.search)
     history.replaceState(null, "", location.pathname);
-  archive = location.hash === "#articles" || location.hash === "#information";
+  readView();
   $("auth").disabled = true;
   document.body.classList.add("reader");
   try {
@@ -139,9 +140,6 @@ async function init() {
     }
   $("auth").disabled = false;
   render();
-  // The asynchronous calendar changes the position of links below it.
-  const target = document.getElementById(location.hash.slice(1));
-  if (target?.closest("#bio")) target.scrollIntoView();
 }
 const dateKey = (d) =>
   [
@@ -179,11 +177,27 @@ function entries(arr) {
     "</div>"
   );
 }
+function readView() {
+  author = location.hash === "#profile";
+  archive =
+    author || location.hash === "#articles" || location.hash === "#information";
+}
 function render() {
-  $("cal").setAttribute("aria-pressed", String(!archive));
-  $("all").setAttribute("aria-pressed", String(archive));
-  $("cal").classList.toggle("active", !archive);
-  $("all").classList.toggle("active", archive);
+  const currentView = author ? "author" : archive ? "all" : "cal";
+  for (const id of ["cal", "all", "author"]) {
+    $(id).classList.toggle("active", id === currentView);
+    $(id).setAttribute("aria-pressed", String(id === currentView));
+  }
+  $("heading").innerHTML = author
+    ? "Sabakan<span>.</span>"
+    : archive
+      ? "Writing <i>Archive</i>"
+      : "Writing <i>Calendar</i>";
+  $("subtitle").hidden = author;
+  $("subtitle").textContent = archive
+    ? "Sabakan の公開記事"
+    : "Sabakan の技術記事と執筆予定";
+  $("about").hidden = !author;
   const y = month.getFullYear(),
     m = month.getMonth(),
     start = (month.getDay() + 6) % 7,
@@ -208,7 +222,7 @@ function render() {
         "</span></div>") +
     '<button class="primary" id="add" style="margin-left:' +
     (archive ? "0" : "10px") +
-    '" aria-label="記事を追加"><span style="font:21px Arial">＋</span>記事を追加</button></div>';
+    '" aria-label="記事を追加"><span style="font-size:21px">＋</span>記事を追加</button></div>';
   if (archive) html += entries(posts);
   else {
     html +=
@@ -252,8 +266,12 @@ function render() {
       html += "</div>";
     }
     html +=
-      '</div><div class="mobile"><div class="legend"><span><i class="dot"></i>公開済み</span><span><i class="dot gold"></i>執筆予定</span></div><b>今月の記事と予定</b>' +
-      entries(current.reverse()) +
+      '</div><div class="month-list"><div class="legend"><span><i class="dot"></i>公開済み</span><span><i class="dot gold"></i>執筆予定</span></div><h3>' +
+      (m + 1) +
+      "月の記事と予定</h3>" +
+      (current.length
+        ? entries(current)
+        : '<p class="hint">この月の記事と予定はありません。</p>') +
       "</div>";
   }
   $("content").innerHTML = html;
@@ -379,7 +397,7 @@ async function save(d, rows) {
     data = rows;
     modal.close();
     month = new Date(d.slice(0, 7) + "-01T00:00");
-    archive = false;
+    author = archive = false;
     history.replaceState(null, "", "/");
     render();
     status("保存しました。公開ページへの反映には少し時間がかかります。");
@@ -423,16 +441,28 @@ modal.onclick = (e) => {
   let item = e.target.closest("[data-id]");
   if (item) details(+item.dataset.id);
 };
-$("cal").onclick = () => {
-  history.replaceState(null, "", "/");
-  archive = false;
+function showView(hash) {
+  if (hash !== location.hash) history.pushState(null, "", hash || "/");
+  readView();
   render();
+  window.scrollTo(0, 0);
+}
+$("cal").onclick = () => showView("");
+$("all").onclick = () => showView("#articles");
+$("author").onclick = () => showView("#profile");
+document.querySelector(".logo").onclick = (event) => {
+  event.preventDefault();
+  showView("");
 };
-$("all").onclick = () => {
-  history.replaceState(null, "", "/#articles");
-  archive = true;
+document.querySelector('footer a[href="#top"]').onclick = (event) => {
+  event.preventDefault();
+  window.scrollTo(0, 0);
+  document.querySelector(".logo").focus({ preventScroll: true });
+};
+window.addEventListener("popstate", () => {
+  readView();
   render();
-};
+});
 init();
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
