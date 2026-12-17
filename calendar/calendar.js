@@ -191,6 +191,17 @@ const today = dateKey(new Date()),
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
+const displayDate = (row) => row[4] || row[0];
+// Keep months newest first. Within each month, group Advent entries by assigned day.
+function articleOrder(a, b) {
+  const monthOrder = displayDate(b)
+    .slice(0, 7)
+    .localeCompare(displayDate(a).slice(0, 7));
+  if (monthOrder) return monthOrder;
+  if (a[4] && b[4]) return a[4].localeCompare(b[4]);
+  if (a[4] || b[4]) return a[4] ? -1 : 1;
+  return b[0].localeCompare(a[0]);
+}
 function entries(arr) {
   return (
     '<div class="list">' +
@@ -200,11 +211,12 @@ function entries(arr) {
           '<button class="item" data-id="' +
           data.indexOf(r) +
           '"><time>' +
-          r[0] +
+          displayDate(r) +
           '</time><small><i class="dot ' +
           (r[3] ? "" : "gold") +
           '"></i> ' +
           esc(r[2]) +
+          (r[4] ? " ・ アドカレ" : "") +
           (r[3] ? "" : "・予定") +
           "</small><strong>" +
           esc(r[1]) +
@@ -251,9 +263,11 @@ function render() {
     m = month.getMonth(),
     start = (month.getDay() + 6) % 7,
     n = Math.ceil((start + new Date(y, m + 1, 0).getDate()) / 7) * 7;
-  const sorted = data.slice().sort((a, b) => b[0].localeCompare(a[0])),
+  const sorted = data.slice().sort(articleOrder),
     posts = sorted.filter((r) => r[3]),
-    current = sorted.filter((r) => r[0].startsWith(dateKey(month).slice(0, 7)));
+    current = sorted.filter((r) =>
+      displayDate(r).startsWith(dateKey(month).slice(0, 7)),
+    );
   let html =
     '<div class="bar">' +
     (archive
@@ -283,7 +297,7 @@ function render() {
     for (let i = 0; i < n; i++) {
       let d = new Date(y, m, i - start + 1),
         k = dateKey(d),
-        items = data.filter((r) => r[0] === k);
+        items = data.filter((r) => displayDate(r) === k);
       html +=
         '<div class="day ' +
         (d.getMonth() !== m ? "off " : "") +
@@ -308,7 +322,7 @@ function render() {
           '"><span class="meta">' +
           esc(r[2]) +
           "<span>" +
-          (r[3] ? "↗" : r[4] ? "例" : "予定") +
+          (r[3] ? "↗" : "予定") +
           '</span></span><span class="title">' +
           esc(r[1]) +
           "</span></button>";
@@ -365,13 +379,14 @@ function popup(title, body) {
   if (!modal.open) modal.showModal();
 }
 function details(i) {
-  let [d, t, p, u] = data[i];
+  let [d, t, p, u, advent] = data[i];
   popup(
-    d,
+    advent ? "アドカレ " + advent : d,
     '<p class="hint">' +
       esc(p) +
       " ・ " +
-      (u ? "公開済み" : data[i][4] ? "執筆予定の例" : "執筆予定") +
+      (u ? "公開済み" : "執筆予定") +
+      (advent && u ? " ・ 公開日 " + d : "") +
       '</p><p class="detail-title">' +
       esc(t) +
       '</p><div class="actions">' +
@@ -394,8 +409,10 @@ function edit(i, d) {
   let [, t, p, u] = data[i] || [d, "", "Qiita", ""];
   popup(
     i < 0 ? "記事を追加" : "記事を編集",
-    '<form id="form"><label>掲載日・予定日<input id="date" type="date" min="1000-01-01" max="9999-12-31" required value="' +
+    '<form id="form"><label>公開日・予定日<input id="date" type="date" min="1000-01-01" max="9999-12-31" required value="' +
       d +
+      '"></label><label>アドカレ担当日（任意）<input id="advent" type="date" min="1000-12-01" max="9999-12-25" value="' +
+      (data[i]?.[4] || "") +
       '"></label><label>タイトル<input id="title" required maxlength="250" value="' +
       esc(t) +
       '"></label><label>投稿先<input id="platform" required list="sites" maxlength="80" value="' +
@@ -412,7 +429,7 @@ function edit(i, d) {
     $("del").onclick = () => {
       if (confirm("このカレンダーから削除しますか？")) {
         save(
-          d,
+          displayDate(data[i]),
           data.filter((_, idx) => idx !== i),
         );
       }
@@ -426,9 +443,15 @@ function edit(i, d) {
       return alert("タイトルと投稿先を入力してください。");
     if (row[3] && !/^https?:\/\//i.test(row[3]))
       return alert("http または https のURLを入力してください。");
+    const advent = $("advent").value;
+    if (advent) {
+      if (!/^\d{4}-12-(0[1-9]|1\d|2[0-5])$/.test(advent))
+        return alert("アドカレ担当日は12月1日〜25日を選んでください。");
+      row.push(advent);
+    }
     const next = data.slice();
     next[i < 0 ? data.length : i] = row;
-    save(row[0], next);
+    save(displayDate(row), next);
   };
 }
 
@@ -476,7 +499,7 @@ $("content").onclick = (e) => {
   if (item) details(+item.dataset.id);
   else if (day) {
     let d = day.dataset.day,
-      rows = data.filter((r) => r[0] === d);
+      rows = data.filter((r) => displayDate(r) === d);
     if (rows.length && matchMedia("(max-width:820px)").matches) {
       popup(
         d,
