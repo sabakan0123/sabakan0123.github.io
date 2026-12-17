@@ -44,33 +44,51 @@ $("auth").onclick = async () => {
     status("ログアウトしました。");
     return;
   }
-  const state = random(),
-    verifier = random();
-  const bytes = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(verifier),
-  );
-  const challenge = btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
-  sessionStorage.setItem(
-    "calendar-login",
-    JSON.stringify({ state, verifier, time: Date.now() }),
-  );
-  location.assign(
-    "https://github.com/login/oauth/authorize?" +
-      new URLSearchParams({
-        client_id: client,
-        redirect_uri: "https://sabakan0123.github.io/calendar/",
-        state,
-        code_challenge: challenge,
-        code_challenge_method: "S256",
-        allow_signup: "false",
-      }),
-  );
+  $("auth").disabled = true;
+  try {
+    const state = random(),
+      verifier = random();
+    const bytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(verifier),
+    );
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(bytes)))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replaceAll("=", "");
+    sessionStorage.setItem(
+      "calendar-login",
+      JSON.stringify({ state, verifier, time: Date.now() }),
+    );
+    location.assign(
+      "https://github.com/login/oauth/authorize?" +
+        new URLSearchParams({
+          client_id: client,
+          redirect_uri: "https://sabakan0123.github.io/calendar/",
+          state,
+          code_challenge: challenge,
+          code_challenge_method: "S256",
+          allow_signup: "false",
+        }),
+    );
+  } catch {
+    $("auth").disabled = false;
+    status(
+      "ログインを開始できません。ブラウザのストレージ設定をご確認ください。",
+    );
+  }
 };
 async function init() {
+  if (location.hash === "#login" && !location.search) {
+    history.replaceState(null, "", location.pathname);
+    status("GitHubで本人確認を行います…");
+    await $("auth").onclick();
+    return;
+  }
+  if (location.hash === "#profile") {
+    location.replace("../#profile");
+    return;
+  }
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
   if (location.search) history.replaceState(null, "", location.pathname);
@@ -158,6 +176,8 @@ function entries(arr) {
   );
 }
 function render() {
+  $("cal").setAttribute("aria-pressed", String(!archive));
+  $("all").setAttribute("aria-pressed", String(archive));
   $("cal").classList.toggle("active", !archive);
   $("all").classList.toggle("active", archive);
   const y = month.getFullYear(),
@@ -281,7 +301,7 @@ function details(i) {
       esc(p) +
       " ・ " +
       (u ? "公開済み" : data[i][4] ? "執筆予定の例" : "執筆予定") +
-      '</p><p style="font-size:20px;font-weight:bold">' +
+      '</p><p class="detail-title">' +
       esc(t) +
       '</p><div class="actions">' +
       (/^https?:\/\//i.test(u)
@@ -383,7 +403,7 @@ $("content").onclick = (e) => {
   else if (day) {
     let d = day.dataset.day,
       rows = data.filter((r) => r[0] === d);
-    if (rows.length && matchMedia("(max-width:640px)").matches) {
+    if (rows.length && matchMedia("(max-width:820px)").matches) {
       popup(
         d,
         entries(rows) +
@@ -406,3 +426,4 @@ $("all").onclick = () => {
   render();
 };
 init();
+window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

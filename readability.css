@@ -215,3 +215,11 @@ body.edition-oil{background-image:linear-gradient(#faf9f2b3,#faf9f2b3),url('asse
  .edition-oil .activity-card .competition-list{align-items:first baseline}
  .edition-oil .activity-card:last-child .activity-body{padding-top:0}
 }
+
+.edition-oil .sign-in{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;border:1px solid #9aafa4;border-radius:9px;color:#204d45;background:#fffc;font:600 14px system-ui,sans-serif;white-space:nowrap}
+.edition-oil .sign-in:hover{background:#e7f2e9}
+.profile-links{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 30px;padding-block:35px;color:#215953;font-weight:600}
+.profile-links a:hover{text-decoration:underline}
+@media(min-width:761px) and (max-width:960px){.edition-oil .header nav{gap:13px;font-size:13px}.edition-oil .sign-in{padding:0 10px;font-size:13px}}
+@media(max-width:760px){.edition-oil .sign-in{position:absolute;right:6%;top:8px;min-height:38px;padding:0 11px;font-size:13px}.edition-oil .header nav{justify-content:space-between;gap:0;font-size:clamp(11px,3.4vw,14px)}}
+@media(max-width:760px){.edition-oil .header nav{margin-top:10px}}
