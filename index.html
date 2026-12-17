@@ -14,7 +14,7 @@
     content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://sabakan-calendar-auth.sabakan0123.workers.dev; img-src 'self'; base-uri 'none'; form-action 'none'"
   /><link rel="icon" href="/assets/cat.svg" /><link
     rel="stylesheet"
-    href="/calendar/calendar.css?v=9"
+    href="/calendar/calendar.css?v=10"
   />
   <body id="top">
     <canvas id="paw-trail" aria-hidden="true"></canvas>
@@ -31,7 +31,7 @@
       <button class="box" id="auth" disabled>GitHubでログイン</button>
     </header>
     <main>
-      <div class="hero">
+      <div class="hero" id="cover">
         <button
           class="water-surface"
           type="button"
@@ -42,44 +42,10 @@
         </button>
         <h1 id="heading">Writing <i>Calendar</i></h1>
         <p id="subtitle">Sabakan の技術記事と執筆予定</p>
-        <div id="about" hidden>
-          <p>セキュリティや脅威インテリジェンスを学ぶ学生です。</p>
-          <div class="social">
-            <a href="https://qiita.com/Sabakan0123">Qiita</a
-            ><a href="https://zenn.dev/sabakan1">Zenn</a
-            ><a href="https://github.com/sabakan0123">GitHub</a>
-          </div>
-        </div>
       </div>
       <p id="status" role="status">記事を読み込んでいます…</p>
       <section id="content"></section>
       <div id="bio" hidden>
-        <div class="jump" role="navigation" aria-label="プロフィール内の移動">
-          <a href="#activities"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="8" r="6" />
-              <path d="m8 13-2 9 6-3 6 3-2-9" /></svg
-            >実績・活動</a
-          ><a href="#projects"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"
-              /></svg
-            >制作物</a
-          ><a href="#talks"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="9" y="2" width="6" height="13" rx="3" />
-              <path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8" /></svg
-            >登壇</a
-          ><a href="#jobs"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2" y="7" width="20" height="14" rx="3" />
-              <path
-                d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 12q10 4 20 0m-10 1v3"
-              /></svg
-            >経歴</a
-          >
-        </div>
         <section class="intro-band section-shell" id="intro">
           <div class="section-kicker">01 / PROFILE</div>
           <div class="intro-grid">
@@ -120,6 +86,32 @@
             </div>
           </div>
         </section>
+        <div class="jump" role="navigation" aria-label="プロフィール内の移動">
+          <a href="#activities"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="6" />
+              <path d="m8 13-2 9 6-3 6 3-2-9" /></svg
+            >実績・活動</a
+          ><a href="#projects"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"
+              /></svg
+            >制作物</a
+          ><a href="#talks"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="13" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8" /></svg
+            >登壇</a
+          ><a href="#jobs"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="7" width="20" height="14" rx="3" />
+              <path
+                d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 12q10 4 20 0m-10 1v3"
+              /></svg
+            >経歴</a
+          >
+        </div>
         <section class="content-section tinted-section" id="activities">
           <div class="section-shell">
             <div class="section-heading">
@@ -451,6 +443,6 @@
       <span>© 2026 Sabakan</span><a href="#top">ページ上部へ ↑</a>
     </footer>
     <dialog id="modal"></dialog>
-    <script type="module" src="/calendar/calendar.js?v=9"></script>
+    <script type="module" src="/calendar/calendar.js?v=10"></script>
   </body>
 </html>

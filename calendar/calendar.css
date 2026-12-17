@@ -739,48 +739,12 @@ dialog .actions,
 .primary {
   font-family: var(--sans);
 }
-.social {
-  display: flex;
-  gap: 24px;
-  margin-top: 14px;
-  font: 500 19px/1.4 var(--serif);
-}
-.social a {
-  border-bottom: 1px solid #658679;
-}
-.hero:has(#about:not([hidden])) {
-  height: auto;
-  min-height: 210px;
-  padding-block: 24px;
-}
-#about p {
-  max-width: 390px;
-  width: 48%;
-  letter-spacing: 0.02em;
-}
 @media (max-width: 820px) {
   .logo {
     font-size: 26px;
   }
   .item strong {
     font-size: 18px;
-  }
-  .hero:has(#about:not([hidden])) {
-    min-height: 180px;
-    padding-block: 14px;
-  }
-  #about p {
-    width: 56%;
-    font-size: 13px;
-    line-height: 1.7;
-  }
-  .social {
-    gap: 15px;
-    font-size: 16px;
-  }
-  .hero:has(#about:not([hidden])):before {
-    background-image:
-      linear-gradient(90deg, #f6f5ea 17%, #f6f5eaed 52%, #f6f5ea00 68%), none;
   }
 }
 
@@ -812,13 +776,10 @@ dialog .actions,
   pointer-events: none;
 }
 .hero h1,
-.hero p,
-#about {
+.hero p {
   pointer-events: none;
 }
-#about a {
-  pointer-events: auto;
-}
+
 #paw-trail {
   position: fixed;
   inset: 0;
@@ -1113,9 +1074,10 @@ dt {
 
 /* Profile section switcher */
 #bio {
-  margin-top: -24px;
+  margin-top: 0;
 }
 #bio #intro {
+  padding-top: 18px;
   border-top: 0;
 }
 .jump {
@@ -1125,7 +1087,7 @@ dt {
   display: grid;
   grid-template-columns: 1.24fr 1fr 0.9fr 0.9fr;
   width: min(100%, 536px);
-  margin: 0 auto 4px;
+  margin: 0 auto 24px;
   padding: 6px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.88);
@@ -1198,9 +1160,6 @@ dt {
   }
 }
 @media (max-width: 600px) {
-  #bio {
-    margin-top: -14px;
-  }
   .jump {
     width: 100%;
     grid-template-columns: 1.4fr 1fr 0.85fr 0.85fr;
@@ -1231,9 +1190,7 @@ dt {
     border-color: #829e98;
   }
 }
-#status:not(:empty) ~ #bio {
-  margin-top: 20px;
-}
+
 @media (prefers-reduced-motion: reduce) {
   .water-surface.ready canvas {
     opacity: 0;

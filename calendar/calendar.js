@@ -228,16 +228,13 @@ function render() {
     $(id).classList.toggle("active", id === currentView);
     $(id).setAttribute("aria-pressed", String(id === currentView));
   }
-  $("heading").innerHTML = author
-    ? "Sabakan<span>.</span>"
-    : archive
-      ? "Writing <i>Archive</i>"
-      : "Writing <i>Calendar</i>";
-  $("subtitle").hidden = author;
+  $("cover").hidden = author;
+  $("heading").innerHTML = archive
+    ? "Writing <i>Archive</i>"
+    : "Writing <i>Calendar</i>";
   $("subtitle").textContent = archive
     ? "Sabakan の公開記事"
     : "Sabakan の技術記事と執筆予定";
-  $("about").hidden = !author;
   $("bio").hidden = !author;
   if (author) scheduleHighlight();
   $("content").hidden = author;
