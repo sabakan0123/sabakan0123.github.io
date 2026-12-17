@@ -1,0 +1,408 @@
+const $ = (id) => document.getElementById(id),
+  modal = $("modal");
+const api = "https://sabakan-calendar-auth.sabakan0123.workers.dev";
+const client = "Iv23liJCqXGLB78j9ATd";
+let data = [],
+  month = new Date(),
+  archive = false,
+  session = "",
+  sha = "",
+  canEdit = false,
+  busy = false;
+month.setDate(1);
+const status = (msg) => ($("status").textContent = msg);
+const random = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+async function call(path, body) {
+  const r = await fetch(api + path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(session ? { Authorization: "Bearer " + session } : {}),
+    },
+    body: JSON.stringify(body),
+    redirect: "error",
+    credentials: "omit",
+  });
+  if (!r.ok) throw r.status;
+  return r.json();
+}
+function lock() {
+  session = "";
+  canEdit = false;
+  sha = "";
+  $("auth").textContent = "GitHubでログイン";
+  document.body.classList.add("reader");
+  modal.close();
+  render();
+}
+$("auth").onclick = async () => {
+  if (canEdit) {
+    lock();
+    status("ログアウトしました。");
+    return;
+  }
+  const state = random(),
+    verifier = random();
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+  sessionStorage.setItem(
+    "calendar-login",
+    JSON.stringify({ state, verifier, time: Date.now() }),
+  );
+  location.assign(
+    "https://github.com/login/oauth/authorize?" +
+      new URLSearchParams({
+        client_id: client,
+        redirect_uri: "https://sabakan0123.github.io/calendar/",
+        state,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        allow_signup: "false",
+      }),
+  );
+};
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code");
+  if (location.search) history.replaceState(null, "", location.pathname);
+  $("auth").disabled = true;
+  document.body.classList.add("reader");
+  try {
+    if (code) {
+      const pending = JSON.parse(
+        sessionStorage.getItem("calendar-login") || "null",
+      );
+      sessionStorage.removeItem("calendar-login");
+      if (
+        !pending ||
+        pending.state !== params.get("state") ||
+        Date.now() - pending.time > 600000
+      )
+        throw 401;
+      const result = await call("/login", { code, verifier: pending.verifier });
+      session = result.session;
+      sha = result.sha;
+      data = result.rows;
+      canEdit = true;
+      document.body.classList.remove("reader");
+      $("auth").textContent = "ログアウト";
+      status("Sabakan として編集中 ・ 予定も一般公開されます。");
+      setTimeout(() => {
+        if (canEdit && !busy) {
+          lock();
+          status("編集時間が終了しました。再ログインしてください。");
+        }
+      }, 1800000);
+    } else status(params.has("error") ? "ログインをキャンセルしました。" : "");
+  } catch (e) {
+    status(
+      e === 403
+        ? "本人のみ編集できます。"
+        : "ログインできませんでした。もう一度お試しください。",
+    );
+  }
+  if (!canEdit)
+    try {
+      const res = await fetch("./articles.json", { cache: "no-store" });
+      if (!res.ok) throw Error();
+      data = await res.json();
+    } catch {
+      status("記事を取得できません。ページを再読み込みしてください。");
+    }
+  $("auth").disabled = false;
+  render();
+}
+const dateKey = (d) =>
+  [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+const today = dateKey(new Date()),
+  esc = (s) =>
+    String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+function entries(arr) {
+  return (
+    '<div class="list">' +
+    arr
+      .map(
+        (r) =>
+          '<button class="item" data-id="' +
+          data.indexOf(r) +
+          '"><time>' +
+          r[0] +
+          '</time><small><i class="dot ' +
+          (r[3] ? "" : "gold") +
+          '"></i> ' +
+          esc(r[2]) +
+          (r[3] ? "" : "・予定") +
+          "</small><strong>" +
+          esc(r[1]) +
+          '</strong><span class="right">→</span></button>',
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function render() {
+  $("cal").classList.toggle("active", !archive);
+  $("all").classList.toggle("active", archive);
+  const y = month.getFullYear(),
+    m = month.getMonth(),
+    start = (month.getDay() + 6) % 7,
+    n = Math.ceil((start + new Date(y, m + 1, 0).getDate()) / 7) * 7;
+  const sorted = data.slice().sort((a, b) => b[0].localeCompare(a[0])),
+    posts = sorted.filter((r) => r[3]),
+    current = sorted.filter((r) => r[0].startsWith(dateKey(month).slice(0, 7)));
+  let html =
+    '<div class="bar">' +
+    (archive
+      ? "<h2>Articles <span>" +
+        posts.length +
+        '</span></h2><div class="right"></div>'
+      : "<h2>" +
+        month.toLocaleString("en-US", { month: "long" }) +
+        "<span>" +
+        y +
+        '</span></h2><button class="box arrow" id="prev" aria-label="前月">‹</button><button class="box arrow" id="next" aria-label="翌月">›</button><button class="box" id="now">今日</button><div class="right legend"><span><i class="dot"></i>公開済み ' +
+        current.filter((r) => r[3]).length +
+        '</span><span><i class="dot gold"></i>執筆予定 ' +
+        current.filter((r) => !r[3]).length +
+        "</span></div>") +
+    '<button class="primary" id="add" style="margin-left:' +
+    (archive ? "0" : "10px") +
+    '" aria-label="記事を追加"><span style="font:21px Arial">＋</span>記事を追加</button></div>';
+  if (archive) html += entries(posts);
+  else {
+    html +=
+      '<div class="grid">' +
+      "MON TUE WED THU FRI SAT SUN"
+        .split(" ")
+        .map((s) => '<div class="weekday">' + s + "</div>")
+        .join("");
+    for (let i = 0; i < n; i++) {
+      let d = new Date(y, m, i - start + 1),
+        k = dateKey(d),
+        items = data.filter((r) => r[0] === k);
+      html +=
+        '<div class="day ' +
+        (d.getMonth() !== m ? "off " : "") +
+        (k === today ? "today" : "") +
+        '" data-day="' +
+        k +
+        '"><button class="num" aria-label="' +
+        k +
+        ' に追加">' +
+        d.getDate() +
+        "</button>";
+      for (let r of items)
+        html +=
+          '<button class="entry ' +
+          (r[3] ? "" : "plan") +
+          '" data-id="' +
+          data.indexOf(r) +
+          '" title="' +
+          esc(r[1]) +
+          '" aria-label="' +
+          esc(r[1]) +
+          '"><span class="meta">' +
+          esc(r[2]) +
+          "<span>" +
+          (r[3] ? "↗" : r[4] ? "例" : "予定") +
+          '</span></span><span class="title">' +
+          esc(r[1]) +
+          "</span></button>";
+      html += "</div>";
+    }
+    html +=
+      '</div><div class="mobile"><div class="legend"><span><i class="dot"></i>公開済み</span><span><i class="dot gold"></i>執筆予定</span></div><b>今月の記事と予定</b>' +
+      entries(current.reverse()) +
+      "</div>";
+  }
+  $("content").innerHTML = html;
+  if (!archive) {
+    $("prev").onclick = () => {
+      month.setMonth(m - 1);
+      render();
+    };
+    $("next").onclick = () => {
+      month.setMonth(m + 1);
+      render();
+    };
+    $("now").onclick = () => {
+      month = new Date(today.slice(0, 7) + "-01T00:00");
+      render();
+    };
+  }
+  if (!canEdit) {
+    $("add").remove();
+    document.querySelectorAll(".num").forEach((n) => {
+      n.disabled = true;
+      n.style.pointerEvents = "none";
+      n.style.color = "inherit";
+      n.removeAttribute("aria-label");
+    });
+  } else
+    $("add").onclick = () =>
+      edit(
+        -1,
+        archive || today.startsWith(dateKey(month).slice(0, 7))
+          ? today
+          : dateKey(month),
+      );
+}
+function popup(title, body) {
+  modal.innerHTML =
+    '<div class="spread"><h2>' +
+    title +
+    '</h2><button id="close" class="close" aria-label="閉じる">×</button></div>' +
+    body;
+  $("close").onclick = () => modal.close();
+  if (!modal.open) modal.showModal();
+}
+function details(i) {
+  let [d, t, p, u] = data[i];
+  popup(
+    d,
+    '<p class="hint">' +
+      esc(p) +
+      " ・ " +
+      (u ? "公開済み" : data[i][4] ? "執筆予定の例" : "執筆予定") +
+      '</p><p style="font-size:20px;font-weight:bold">' +
+      esc(t) +
+      '</p><div class="actions">' +
+      (/^https?:\/\//i.test(u)
+        ? '<a class="primary" target="_blank" rel="noopener noreferrer" href="' +
+          esc(u) +
+          '">' +
+          esc(p) +
+          "で読む ↗</a>"
+        : "") +
+      '<button id="edit" class="box">' +
+      (u ? "編集" : "予定を編集・URLを登録") +
+      "</button></div>",
+  );
+  if (!canEdit) $("edit").remove();
+  else $("edit").onclick = () => edit(i, d);
+}
+function edit(i, d) {
+  if (!canEdit) return;
+  let [, t, p, u] = data[i] || [d, "", "Qiita", ""];
+  popup(
+    i < 0 ? "記事を追加" : "記事を編集",
+    '<form id="form"><label>掲載日・予定日<input id="date" type="date" min="1000-01-01" max="9999-12-31" required value="' +
+      d +
+      '"></label><label>タイトル<input id="title" required maxlength="250" value="' +
+      esc(t) +
+      '"></label><label>投稿先<input id="platform" required list="sites" maxlength="80" value="' +
+      esc(p) +
+      '"><datalist id="sites"><option>Qiita</option><option>Zenn</option><option>note</option><option>GitHub</option><option>個人サイト</option></datalist></label><label>記事URL<input id="url" type="url" placeholder="https://" value="' +
+      esc(u) +
+      '"></label><p class="hint">URLが空欄なら執筆予定、入力すると公開済みとして表示します。予定も含めて公開サイトとGitHubに保存します。</p><div class="actions">' +
+      (i >= 0
+        ? '<button type="button" id="del" class="danger">削除</button>'
+        : "") +
+      '<button class="primary right">保存して公開</button></div></form>',
+  );
+  if (i >= 0)
+    $("del").onclick = () => {
+      if (confirm("このカレンダーから削除しますか？")) {
+        save(
+          d,
+          data.filter((_, idx) => idx !== i),
+        );
+      }
+    };
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    let row = ["date", "title", "platform", "url"].map((k) =>
+      $(k).value.trim(),
+    );
+    if (!row[1] || !row[2])
+      return alert("タイトルと投稿先を入力してください。");
+    if (row[3] && !/^https?:\/\//i.test(row[3]))
+      return alert("http または https のURLを入力してください。");
+    const next = data.slice();
+    next[i < 0 ? data.length : i] = row;
+    save(row[0], next);
+  };
+}
+
+async function save(d, rows) {
+  if (!canEdit || busy) return;
+  busy = true;
+  $("auth").disabled = true;
+  const controls = modal.querySelectorAll("input,button");
+  controls.forEach((b) => (b.disabled = true));
+  modal.oncancel = (e) => e.preventDefault();
+  status("GitHubに保存しています…");
+  try {
+    const result = await call("/save", { sha, rows });
+    sha = result.sha;
+    data = rows;
+    modal.close();
+    month = new Date(d.slice(0, 7) + "-01T00:00");
+    archive = false;
+    render();
+    status("保存しました。公開ページへの反映には少し時間がかかります。");
+  } catch (e) {
+    const msg =
+      e === 409 || e === 422
+        ? "別の更新があります。入力内容を控え、再ログインして最新の状態をご確認ください。"
+        : e === 401 || e === 403
+          ? "認証が切れました。入力内容を控えて再ログインしてください。"
+          : e === 400
+            ? "タイトル・投稿先・URLを確認してください。"
+            : "保存を確認できません。再ログインして最新の状態をご確認ください。";
+    status(msg);
+    alert(msg);
+  } finally {
+    busy = false;
+    controls.forEach((b) => (b.disabled = false));
+    $("auth").disabled = false;
+    modal.oncancel = null;
+  }
+}
+$("content").onclick = (e) => {
+  let item = e.target.closest("[data-id]"),
+    day = e.target.closest("[data-day]");
+  if (item) details(+item.dataset.id);
+  else if (day) {
+    let d = day.dataset.day,
+      rows = data.filter((r) => r[0] === d);
+    if (rows.length && matchMedia("(max-width:640px)").matches) {
+      popup(
+        d,
+        entries(rows) +
+          '<br><button class="box" id="more">＋ 記事を追加</button>',
+      );
+      $("more").onclick = () => edit(-1, d);
+    } else if (canEdit) edit(-1, d);
+  }
+};
+modal.onclick = (e) => {
+  let item = e.target.closest("[data-id]");
+  if (item) details(+item.dataset.id);
+};
+$("cal").onclick = () => {
+  archive = false;
+  render();
+};
+$("all").onclick = () => {
+  archive = true;
+  render();
+};
+init();
