@@ -1,3 +1,6 @@
+import { articleId, loadAdvent, mergeAdvent } from "./advent.js";
+let records = [],
+  feed = null;
 const $ = (id) => document.getElementById(id),
   modal = $("modal");
 const api = "https://sabakan-calendar-auth.sabakan0123.workers.dev";
@@ -110,6 +113,7 @@ async function init() {
     await $("auth").onclick();
     return;
   }
+  const loadingFeed = loadAdvent(api);
   const callback = location.hash.startsWith("#oauth:");
   const params = new URLSearchParams(
     callback ? location.hash.slice(7) : location.search,
@@ -139,7 +143,7 @@ async function init() {
       const result = await call("/login", { code, verifier: pending.verifier });
       session = result.session;
       sha = result.sha;
-      data = result.rows;
+      records = result.rows;
       canEdit = true;
       document.body.classList.remove("reader");
       $("auth").textContent = "ログアウト";
@@ -168,10 +172,12 @@ async function init() {
     try {
       const res = await fetch("/calendar/articles.json", { cache: "no-store" });
       if (!res.ok) throw Error();
-      data = await res.json();
+      records = await res.json();
     } catch {
       status("記事を取得できません。ページを再読み込みしてください。");
     }
+  feed = await loadingFeed;
+  data = mergeAdvent(records, feed);
   $("auth").disabled = false;
   readView();
   render();
@@ -402,10 +408,25 @@ function details(i) {
       "</button></div>",
   );
   if (!canEdit) $("edit").remove();
-  else $("edit").onclick = () => edit(i, d);
+  else if (feed?.rows.includes(data[i])) {
+    $("edit").textContent = "Qiitaで編集";
+    $("edit").onclick = () =>
+      window.open(
+        "https://qiita.com/drafts/" + articleId(u) + "/edit",
+        "_blank",
+        "noopener,noreferrer",
+      );
+  } else $("edit").onclick = () => edit(i, d);
 }
 function edit(i, d) {
   if (!canEdit) return;
+  const index =
+    i < 0
+      ? -1
+      : records.includes(data[i])
+        ? records.indexOf(data[i])
+        : records.findIndex((r) => r[3] && r[3] === data[i][3]);
+  if (i >= 0 && index < 0) return;
   let [, t, p, u] = data[i] || [d, "", "Qiita", ""];
   popup(
     i < 0 ? "記事を追加" : "記事を編集",
@@ -430,7 +451,7 @@ function edit(i, d) {
       if (confirm("このカレンダーから削除しますか？")) {
         save(
           displayDate(data[i]),
-          data.filter((_, idx) => idx !== i),
+          records.filter((_, idx) => idx !== index),
         );
       }
     };
@@ -443,14 +464,16 @@ function edit(i, d) {
       return alert("タイトルと投稿先を入力してください。");
     if (row[3] && !/^https?:\/\//i.test(row[3]))
       return alert("http または https のURLを入力してください。");
+    if (feed?.rows.some((r) => articleId(r[3]) === articleId(row[3])))
+      return alert("このURLはQiitaから同期済みです。");
     const advent = $("advent").value;
     if (advent) {
       if (!/^\d{4}-12-(0[1-9]|1\d|2[0-5])$/.test(advent))
         return alert("アドカレ担当日は12月1日〜25日を選んでください。");
       row.push(advent);
     }
-    const next = data.slice();
-    next[i < 0 ? data.length : i] = row;
+    const next = records.slice();
+    next[index < 0 ? records.length : index] = row;
     save(displayDate(row), next);
   };
 }
@@ -466,7 +489,8 @@ async function save(d, rows) {
   try {
     const result = await call("/save", { sha, rows });
     sha = result.sha;
-    data = rows;
+    records = rows;
+    data = mergeAdvent(records, feed);
     modal.close();
     month = new Date(d.slice(0, 7) + "-01T00:00");
     author = archive = false;
