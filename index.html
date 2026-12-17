@@ -14,9 +14,12 @@
     content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://sabakan-calendar-auth.sabakan0123.workers.dev; img-src 'self'; base-uri 'none'; form-action 'none'"
   /><link rel="icon" href="/assets/cat.svg" /><link
     rel="stylesheet"
-    href="/calendar/calendar.css?v=5"
+    href="/calendar/calendar.css?v=7"
   />
   <body id="top">
+    <canvas id="paw-trail" aria-hidden="true"></canvas>
+    <script defer src="/garden.js?v=calendar-1"></script>
+    <script defer src="/footsteps.js?v=calendar-1"></script>
     <header>
       <a class="logo" href="#calendar">Sabakan<span>.</span></a>
       <nav aria-label="メインナビゲーション">
@@ -29,6 +32,14 @@
     </header>
     <main>
       <div class="hero">
+        <button
+          class="water-surface"
+          type="button"
+          aria-label="睡蓮の池に波紋を広げる"
+          data-water-image="/assets/watergarden-shorthair.webp"
+        >
+          <canvas aria-hidden="true"></canvas>
+        </button>
         <h1 id="heading">Writing <i>Calendar</i></h1>
         <p id="subtitle">Sabakan の技術記事と執筆予定</p>
         <div id="about" hidden>
@@ -47,6 +58,6 @@
       <span>© 2026 Sabakan</span><a href="#top">ページ上部へ ↑</a>
     </footer>
     <dialog id="modal"></dialog>
-    <script type="module" src="/calendar/calendar.js?v=5"></script>
+    <script type="module" src="/calendar/calendar.js?v=7"></script>
   </body>
 </html>

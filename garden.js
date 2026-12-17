@@ -17,7 +17,7 @@
         vec2 delta=(vUv-uRipples[i].xy)*vec2(uAspect,1.);
         float d=max(length(delta),.001);
         float front=d-age*.27;
-        float envelope=exp(-pow(front/.085,2.))*exp(-age*.85)*step(0.,age)*step(age,3.8);
+        float envelope=exp(-(front*front)/(.085*.085))*exp(-age*.85)*step(0.,age)*step(age,3.8);
         float phase=front*100.;
         float wave=sin(phase)*envelope;
         normal+=delta/d*cos(phase)*envelope*.19;
@@ -79,12 +79,12 @@
     }
     const target=surface.closest('.hero')||surface;
     target.addEventListener('pointerdown',event=>{
-      if(!document.querySelector('#entrance').hidden)return;
+      if(document.querySelector('#entrance:not([hidden])')||event.target.closest('a'))return;
       const r=surface.getBoundingClientRect();
       if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)return;
       ripple((event.clientX-r.left)/r.width,1-(event.clientY-r.top)/r.height);
     },{passive:true});
-    surface.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();ripple(.5,.5);}});
+    surface.addEventListener('keydown',event=>{if(!event.repeat && (event.key==='Enter'||event.key===' ')){event.preventDefault();ripple(.5,.5);}});
     reduced.addEventListener('change',()=>{if(reduced.matches){for(let i=0;i<4;i++)ripples[i*3+2]=-100;until=0;request();}});
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;cancelAnimationFrame(frameId);surface.classList.remove('ready');});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)request();});
@@ -111,6 +111,6 @@
   }
   reduced.addEventListener('change',event=>{if(event.matches){inkObserver?.disconnect();inkNodes.forEach(node=>node.classList.remove('ink-pending','ink-drawing'));}});
   document.addEventListener('focusin',event=>event.target.querySelectorAll('.ink-pending').forEach(node=>node.classList.replace('ink-pending','ink-drawing')));
-  if(document.querySelector('#entrance').hidden)revealText();
+  if(!document.querySelector('#entrance:not([hidden])'))revealText();
   else document.addEventListener('garden-entered',revealText,{once:true});
 })();

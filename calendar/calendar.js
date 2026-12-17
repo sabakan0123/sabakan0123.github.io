@@ -16,21 +16,25 @@ const random = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
-async function call(path, body) {
+let expiryTimer,
+  pendingLogout = "";
+async function call(path, body, credential = session) {
   const r = await fetch(api + path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(session ? { Authorization: "Bearer " + session } : {}),
+      ...(credential ? { Authorization: "Bearer " + credential } : {}),
     },
     body: JSON.stringify(body),
     redirect: "error",
     credentials: "omit",
+    signal: AbortSignal.timeout(20000),
   });
   if (!r.ok) throw r.status;
   return r.json();
 }
 function lock() {
+  clearTimeout(expiryTimer);
   session = "";
   canEdit = false;
   sha = "";
@@ -39,12 +43,32 @@ function lock() {
   modal.close();
   render();
 }
-$("auth").onclick = async () => {
-  if (canEdit) {
-    lock();
-    status("ログアウトしました。");
-    return;
+async function logout() {
+  if (session) pendingLogout = session;
+  lock();
+  $("auth").disabled = true;
+  $("auth").textContent = "ログアウト中…";
+  status("編集セッションを終了しています…");
+  try {
+    const result = await call("/logout", {}, pendingLogout);
+    if (!result.revoked) throw Error();
+    pendingLogout = "";
+  } catch (error) {
+    if (error === 401) pendingLogout = "";
+  } finally {
+    $("auth").disabled = false;
+    $("auth").textContent = pendingLogout
+      ? "ログアウトを再試行"
+      : "GitHubでログイン";
+    status(
+      pendingLogout
+        ? "この画面での編集を停止しました。サーバーでの失効を確認できません。接続を確認し、再試行してください。"
+        : "ログアウトしました。",
+    );
   }
+}
+$("auth").onclick = async () => {
+  if (canEdit || pendingLogout) return logout();
   $("auth").disabled = true;
   try {
     const state = random(),
@@ -116,8 +140,12 @@ async function init() {
       document.body.classList.remove("reader");
       $("auth").textContent = "ログアウト";
       status("Sabakan として編集中 ・ 予定も一般公開されます。");
-      setTimeout(() => {
-        if (canEdit && !busy) {
+      expiryTimer = setTimeout(function expire() {
+        if (busy) {
+          expiryTimer = setTimeout(expire, 1000);
+          return;
+        }
+        if (canEdit) {
           lock();
           status("編集時間が終了しました。再ログインしてください。");
         }
@@ -125,9 +153,11 @@ async function init() {
     } else status(params.has("error") ? "ログインをキャンセルしました。" : "");
   } catch (e) {
     status(
-      e === 403
-        ? "本人のみ編集できます。"
-        : "ログインできませんでした。もう一度お試しください。",
+      e === 429
+        ? "ログイン回数の上限に達しました。60秒後にもう一度お試しください。"
+        : e === 403
+          ? "本人のみ編集できます。"
+          : "ログインできませんでした。もう一度お試しください。",
     );
   }
   if (!canEdit)
@@ -403,13 +433,15 @@ async function save(d, rows) {
     status("保存しました。公開ページへの反映には少し時間がかかります。");
   } catch (e) {
     const msg =
-      e === 409 || e === 422
-        ? "別の更新があります。入力内容を控え、再ログインして最新の状態をご確認ください。"
-        : e === 401 || e === 403
-          ? "認証が切れました。入力内容を控えて再ログインしてください。"
-          : e === 400
-            ? "タイトル・投稿先・URLを確認してください。"
-            : "保存を確認できません。再ログインして最新の状態をご確認ください。";
+      e === 429
+        ? "保存回数の上限に達しました。入力内容は残っています。60秒後に保存してください。"
+        : e === 409 || e === 422
+          ? "別の更新があります。入力内容を控え、再ログインして最新の状態をご確認ください。"
+          : e === 401 || e === 403
+            ? "認証が切れました。入力内容を控えて再ログインしてください。"
+            : e === 400
+              ? "タイトル・投稿先・URLを確認してください。"
+              : "保存を確認できません。再ログインして最新の状態をご確認ください。";
     status(msg);
     alert(msg);
   } finally {

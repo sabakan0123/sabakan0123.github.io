@@ -27,8 +27,10 @@
     for(const mark of marks){
       const age=now-mark.born,y=mark.y-scrollY;
       if(y< -50||y>height+50)continue;
-      const x=width<760?width-15+(mark.side?4:-4):width*.033+(mark.side?10:-10);
-      const size=width<760?16:23;
+      const margin=Math.max(width*.04,(width-1200)*.5);
+      const size=Math.min(24,margin*.62);
+      const offset=Math.min(margin*.53,80)+(mark.side?.24:-.24)*size;
+      const x=width<760?width-offset:offset;
       ctx.save();ctx.translate(x,y);ctx.rotate(mark.angle);
       ctx.globalAlpha=.46*Math.min(1,age/140)*Math.min(1,(lifespan-age)/2500);
       ctx.drawImage(stamp,-size/2,-size*.575,size,size*1.15);ctx.restore();
@@ -38,7 +40,7 @@
   function request(){if(!frame)frame=requestAnimationFrame(draw);}
   function scroll(){
     const delta=window.scrollY-lastY;lastY=window.scrollY;
-    if(reduced.matches||!document.querySelector('#entrance').hidden){distance=0;return;}
+    if(reduced.matches||document.querySelector('#entrance:not([hidden])')){distance=0;return;}
     distance+=Math.abs(delta);
     if(distance<76){if(marks.length)request();return;}
     // Keep normal scrolling. Long anchor jumps add at most two marks per event.

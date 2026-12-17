@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 560" preserveAspectRatio="none">
+  <defs>
+    <filter id="bloom" x="-45%" y="-40%" width="200%" height="190%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".016 .022" numOctaves="4" seed="38" result="water"/>
+      <feDisplacementMap in="SourceGraphic" in2="water" scale="102" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation=".7"/>
+    </filter>
+    <radialGradient id="pool">
+      <stop stop-color="#327773" stop-opacity=".25"/>
+      <stop offset=".73" stop-color="#428782" stop-opacity=".11"/>
+      <stop offset=".96" stop-color="#326a71" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#568382" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+    <mask id="edge"><path fill="url(#fade)" d="M0 0h340v560H0z"/></mask>
+  </defs>
+  <g mask="url(#edge)">
+    <g filter="url(#bloom)">
+      <path fill="#a79bc4" opacity=".23" d="M-60 124Q166 16 226 156T52 254Q-17 246-60 124Z"/>
+      <ellipse fill="url(#pool)" cx="39" cy="262" rx="160" ry="169"/>
+      <path fill="#b1a359" opacity=".23" d="M-38 230Q39 366 183 311T60 460Q-45 518-38 230Z"/>
+      <ellipse fill="url(#pool)" cx="5" cy="191" rx="94" ry="130"/>
+    </g>
+    <g fill="#356b6a" opacity=".36">
+      <circle cx="49" cy="68" r="3"/><circle cx="68" cy="85" r="1.4"/><circle cx="28" cy="78" r="1.9"/>
+      <circle cx="127" cy="399" r="4"/><circle cx="135" cy="410" r="1.9"/><circle cx="73" cy="447" r="2"/>
+      <circle cx="60" cy="479" r="3"/><circle cx="20" cy="462" r="1.2"/><circle cx="96" cy="425" r="1.7"/>
+    </g>
+  </g>
+</svg>
