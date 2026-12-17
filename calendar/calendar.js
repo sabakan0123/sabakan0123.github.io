@@ -85,13 +85,28 @@ async function init() {
     await $("auth").onclick();
     return;
   }
-  if (location.hash === "#profile") {
-    location.replace("../#profile");
+  if (
+    [
+      "#profile",
+      "#activities",
+      "#projects",
+      "#talks",
+      "#jobs",
+      "#cve-reports",
+      "#home",
+    ].includes(location.hash)
+  ) {
+    location.replace("/profile/" + location.hash);
     return;
   }
-  const params = new URLSearchParams(location.search);
+  const callback = location.hash.startsWith("#oauth:");
+  const params = new URLSearchParams(
+    callback ? location.hash.slice(7) : location.search,
+  );
   const code = params.get("code");
-  if (location.search) history.replaceState(null, "", location.pathname);
+  if (callback || location.search)
+    history.replaceState(null, "", location.pathname);
+  archive = location.hash === "#articles" || location.hash === "#information";
   $("auth").disabled = true;
   document.body.classList.add("reader");
   try {
@@ -130,7 +145,7 @@ async function init() {
   }
   if (!canEdit)
     try {
-      const res = await fetch("./articles.json", { cache: "no-store" });
+      const res = await fetch("/calendar/articles.json", { cache: "no-store" });
       if (!res.ok) throw Error();
       data = await res.json();
     } catch {
@@ -376,6 +391,7 @@ async function save(d, rows) {
     modal.close();
     month = new Date(d.slice(0, 7) + "-01T00:00");
     archive = false;
+    history.replaceState(null, "", "/");
     render();
     status("保存しました。公開ページへの反映には少し時間がかかります。");
   } catch (e) {
@@ -409,7 +425,8 @@ $("content").onclick = (e) => {
         entries(rows) +
           '<br><button class="box" id="more">＋ 記事を追加</button>',
       );
-      $("more").onclick = () => edit(-1, d);
+      if (canEdit) $("more").onclick = () => edit(-1, d);
+      else $("more").remove();
     } else if (canEdit) edit(-1, d);
   }
 };
@@ -418,12 +435,16 @@ modal.onclick = (e) => {
   if (item) details(+item.dataset.id);
 };
 $("cal").onclick = () => {
+  history.replaceState(null, "", "/");
   archive = false;
   render();
 };
 $("all").onclick = () => {
+  history.replaceState(null, "", "/#articles");
   archive = true;
   render();
 };
 init();
-window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});

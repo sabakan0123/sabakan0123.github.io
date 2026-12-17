@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="Sabakanのポートフォリオ。プロフィール、経歴、活動、制作物、登壇。" name="description"/>
+<meta content="#f5f4ee" name="theme-color"/>
+<title>Sabakan / Portfolio</title>
+<link href="/assets/cat.svg" rel="icon" type="image/svg+xml"/>
+<link href="/styles.css" rel="stylesheet"/><link href="/oil-edition.css?v=cve-1" rel="stylesheet"/>
+<link as="image" href="/assets/watergarden-shorthair.webp" rel="preload"/>
+<link href="/entrance.css?v=canvas-7" rel="stylesheet"/>
+<link href="/readability.css?v=5" rel="stylesheet"/>
+<link as="image" href="/assets/tuxedo-paw-impasto.webp" rel="preload"/>
+<script defer src="/entrance.js?v=canvas-8"></script>
+<script defer src="/garden.js?v=canvas-8"></script>
+<script defer src="/footsteps.js?v=canvas-7"></script>
+<script defer src="/navigation.js?v=1"></script>
+</head>
+<body class="edition-oil">
+<canvas id="paw-trail" aria-hidden="true"></canvas>
+<div class="entrance" id="entrance" role="dialog" aria-modal="true" aria-label="猫の手がキャンバスを引っ掻き、紙を剥がすオープニング" hidden>
+<canvas id="entrance-canvas" aria-hidden="true"></canvas><span class="entrance-label" aria-hidden="true">Sabakan.</span>
+<button class="entrance-skip" id="entrance-skip" type="button">スキップ <svg class="line-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
+</div>
+<a class="skip" href="#profile">本文へ移動</a>
+<header class="header">
+<a aria-label="Sabakan ホーム" class="wordmark" href="/">Sabakan<span class="brand-dot">.</span></a>
+<nav aria-label="メインナビゲーション"><a href="#profile">プロフィール</a><a href="#activities">実績</a><a href="#projects">制作物</a><a href="#talks">登壇</a><a href="#jobs">経歴</a><a href="/">記事カレンダー</a></nav>
+<a class="sign-in" href="/#login">GitHubでログイン</a>
+</header>
+<main><section aria-labelledby="hero-title" class="hero" id="home">
+<div aria-label="睡蓮と短毛のハチワレ猫を描いた油彩の水面。タップ、またはEnterキーで波紋が広がります" class="garden water-surface" data-water-image="/assets/watergarden-shorthair.webp" id="garden" role="button" tabindex="0"><canvas aria-hidden="true" id="garden-canvas"></canvas></div>
+<div aria-hidden="true" class="hero-veil"></div>
+<div class="hero-copy">
+<p class="eyebrow">STUDENT / ENGINEERING PORTFOLIO</p>
+<h1 id="hero-title"><span class="title-line">Sabakan</span><em class="title-line">Portfolio.</em></h1>
+
+
+<a class="text-link hero-link" href="#profile">About me  <svg class="line-arrow down" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+</div>
+
+
+</section><div class="canvas-gallery"><section class="intro-band section-shell" id="profile">
+<div class="section-kicker">01 / PROFILE</div>
+<div class="intro-grid">
+<h2>Profile<span class="heading-caption">プロフィール</span></h2>
+<div class="profile-copy">
+<dl class="profile-list">
+<div><dt>名前</dt><dd>Sabakan</dd></div>
+<div><dt>職業</dt><dd>学生</dd></div>
+<div><dt>Languages</dt><dd>English / EF SET C1</dd></div>
+<div><dt>趣味</dt><dd>ビリヤード・読書・旅行・温泉・セキュリティ</dd></div>
+
+</dl>
+</div>
+</div>
+</section><section aria-label="興味・関心" class="interest-strip section-shell">
+<div class="section-kicker">NOW EXPLORING</div>
+<div class="interest-layout">
+<h2>興味のある<br/><em>キーワード</em></h2>
+<div class="keyword-cloud">
+<span>Cybersecurity</span><span>CTI</span><span>OSINT</span><span>Web</span><span>Community</span><span>Space × Cyber</span>
+</div>
+</div>
+</section><section class="content-section tinted-section" id="activities">
+<div class="section-shell">
+<div class="section-heading"><div class="section-kicker">02 / ACTIVITIES</div><h2>Activities<span class="heading-caption">実績・活動</span></h2></div>
+<div class="activity-grid">
+<article class="activity-card cve-card" id="cve-reports"><div class="activity-label"><span class="card-index">01</span><h3>CVE Reports</h3></div><div class="activity-body">
+<p class="cve-intro">Linuxカーネル（ksmbd）の脆弱性報告 / 報告者：Sabakan</p>
+<ul class="competition-list cve-list">
+<li><h4>CVE-2026-74494</h4><p>認証前のSMB2 NEGOTIATE要求の繰り返しによって発生するメモリリーク。</p><a class="card-link" href="https://access.redhat.com/security/cve/cve-2026-74494" rel="noreferrer" target="_blank" aria-label="CVE-2026-74494の詳細（Red Hat）">CVE詳細（Red Hat） <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></li>
+<li><h4>CVE-2026-90169</h4><p>SMB 3.1.1のマルチチャネル接続で、認証処理中の切断時に発生する認証前セッションのメモリリーク。</p><a class="card-link" href="https://kernel-team.pages.debian.net/kernel-sec/CVE-2026-90169.html" rel="noreferrer" target="_blank" aria-label="CVE-2026-90169の詳細（Debian）">CVE詳細（Debian） <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></li>
+</ul>
+</div></article>
+<article class="activity-card competition-card"><div class="activity-label"><span class="card-index">02</span><h3>Competitions</h3></div><div class="activity-body">
+<ul class="competition-list">
+<li><h4>JOAI 2026</h4><p>金メダル / オープン枠3位</p><a class="card-link" href="https://zenn.dev/sabakan1/articles/ecd5c9ba823a91" rel="noreferrer" target="_blank">参加記 <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></li>
+<li><h4>防衛省サイバーコンテスト 2026</h4><p>学生の部 21位 / 107名</p></li>
+<li><h4>Diver OSINT CTF</h4><p>43位 / 865チーム（WOLF VILLAGEとして参加）</p></li>
+</ul>
+</div></article>
+<article class="activity-card"><div class="activity-label"><span class="card-index">03</span><h3>Community</h3></div><div class="activity-body"><h4>WOLF VILLAGE</h4><p>創立・運営</p><div class="community-links"><a class="card-link" href="https://wolfvillage.org/" rel="noreferrer" target="_blank">Website <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a><a class="card-link" href="https://wolfvillage.connpass.com/" rel="noreferrer" target="_blank">connpass <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a><a aria-label="WOLF VILLAGEのX（@WOLFVILLAGE_630）" class="card-link" href="https://x.com/WOLFVILLAGE_630" rel="noreferrer" target="_blank">X <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div></div></article>
+</div>
+</div>
+</section>
+<section class="content-section projects-section" id="projects">
+<div class="section-shell">
+<div class="section-heading"><div class="section-kicker">03 / PROJECTS</div><h2>Projects<span class="heading-caption">制作物</span></h2></div>
+<div class="project-list">
+<article class="project-item">
+<div class="project-number">01</div>
+<div><p class="project-type">CLAUDE SKILLS</p><h3>claude-security-scan</h3><p>Claude Code向けセキュリティ診断スキル</p><div aria-label="使用言語・記述形式" class="tag-list"><span>Markdown</span><span>TypeScript（テスト）</span><span>Shell</span></div><div class="project-links"><a href="https://github.com/sabakan0123/claude-security-scan" rel="noreferrer" target="_blank">GitHub <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div></div>
+</article>
+<article class="project-item">
+<div class="project-number">02</div>
+<div><p class="project-type">CLAUDE SKILLS</p><h3>claude-security-skills</h3><p>セキュリティレビュー・スキャン用スキル集</p><div aria-label="使用言語・記述形式" class="tag-list"><span>Markdown</span><span>TypeScript（テスト）</span></div><div class="project-links"><a href="https://github.com/sabakan0123/claude-security-skills" rel="noreferrer" target="_blank">GitHub <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div></div>
+</article>
+<article class="project-item">
+<div class="project-number">03</div>
+<div><p class="project-type">OPEN SOURCE / TEAM DEVELOPMENT</p><h3>とりあーじアナウンサー</h3><p>依存パッケージと脆弱性情報の照合・LLMによる要約</p><div aria-label="プロジェクトの使用言語・技術" class="tag-list"><span>Go</span><span>TypeScript</span><span>Vue</span><span>CSS</span></div><div class="project-links"><a href="https://github.com/K3NLatte/vulns-news" rel="noreferrer" target="_blank">GitHub <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div></div>
+</article>
+<article class="project-item">
+<div class="project-number">04</div>
+<div><p class="project-type">WEB</p><h3>WOLF VILLAGE Website</h3><p>コミュニティ公式サイト制作</p><div aria-label="使用言語" class="tag-list"><span>PureScript</span><span>JavaScript</span><span>HTML</span><span>CSS</span></div><div class="project-links"><a href="https://wolfvillage.org/" rel="noreferrer" target="_blank">Website <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div></div>
+</article>
+</div>
+</div>
+</section>
+<section class="content-section section-shell" id="talks">
+<div class="section-heading"><div class="section-kicker">04 / TALKS</div><h2>Talks<span class="heading-caption">登壇</span></h2></div>
+<div class="talk-row"><time class="talk-date" datetime="2026-09-04">2026/09/04</time><div><h3>WOLF VILLAGE NIGHT #1</h3><p>WOLF VILLAGE / 登壇</p><div class="project-links"><a href="https://www.docswell.com/s/sabakan_cat/5Y86Y9-2026-10-12-194756" rel="noreferrer" target="_blank">登壇資料を見る <svg class="line-arrow out" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div></div></div>
+</section>
+<section class="content-section section-shell" id="jobs">
+<div class="section-heading"><div class="section-kicker">05 / EXPERIENCE</div><h2>Experience<span class="heading-caption">経歴</span></h2></div>
+<div class="jobs-timeline">
+<article class="timeline-card">
+<div class="timeline-date"><time datetime="2025-11">2025/11</time> —<br/><time datetime="2028-03">2028/03</time>（予定）</div>
+<div aria-hidden="true" class="timeline-marker"></div>
+<div class="timeline-content"><h3>学生</h3></div>
+<span class="status-pill">現在</span>
+</article>
+<article class="timeline-card muted-card">
+<div class="timeline-date"><time datetime="2025-09">2025/09</time> —<br/><time datetime="2026-05">2026/05</time></div>
+<div aria-hidden="true" class="timeline-marker"></div>
+<div class="timeline-content"><h3>ソフトウェアエンジニア</h3><p>業務委託</p></div>
+</article>
+</div>
+</section>
+<div id="information" class="profile-links section-shell"><a href="/">記事カレンダー →</a><a href="https://github.com/sabakan0123">GitHub ↗</a><a href="https://qiita.com/Sabakan0123">Qiita ↗</a><a href="https://zenn.dev/sabakan1">Zenn ↗</a></div></div></main>
+<footer class="footer section-shell"><a class="wordmark" href="/">Sabakan.</a><p>© 2026 Sabakan</p><a href="#home">BACK TO TOP <svg class="line-arrow up" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></footer>
+</body>
+</html>

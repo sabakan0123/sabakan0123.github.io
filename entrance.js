@@ -136,5 +136,5 @@
   reduced.addEventListener('change', event => { if (event.matches) finish(); });
   window.addEventListener('resize', resize); document.addEventListener('visibilitychange', visibility);
   resize(); paw.onload = painting.onload = begin; paw.onerror = painting.onerror = finish;
-  linen.src = 'assets/linen-canvas.webp'; paw.src = 'assets/tuxedo-paw-impasto.webp'; painting.src = 'assets/watergarden-shorthair.webp';
+  linen.src = '/assets/linen-canvas.webp'; paw.src = '/assets/tuxedo-paw-impasto.webp'; painting.src = '/assets/watergarden-shorthair.webp';
 })();
