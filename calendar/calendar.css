@@ -694,3 +694,221 @@ dialog .item .right {
     letter-spacing: 0;
   }
 }
+
+#bio {
+  margin-top: 48px;
+  line-height: 1.8;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+#bio section {
+  border-top: 1px solid var(--line);
+  padding: 42px 0;
+}
+#profile {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  align-items: center;
+  gap: 6%;
+}
+.portrait {
+  height: 100%;
+  min-height: 320px;
+  background-size: cover;
+  background-position: 65% 50%;
+  border-radius: 12px;
+}
+#bio h2 {
+  font-size: 44px;
+  line-height: 1.3;
+  margin-bottom: 18px;
+}
+#bio h2 span {
+  font:
+    500 14px "Yu Gothic UI",
+    sans-serif;
+  letter-spacing: 0.08em;
+  margin-left: 18px;
+}
+.section-kicker,
+.project-type,
+.card-index,
+.project-number {
+  font: 600 11px Arial;
+  letter-spacing: 0.15em;
+  color: #687e70;
+  margin-bottom: 10px;
+}
+.keyword-cloud,
+.social,
+.jump,
+.tag-list,
+.community-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.keyword-cloud span,
+.tag-list span,
+.status-pill {
+  background: #e5eee5;
+  border-radius: 20px;
+  padding: 2px 12px;
+  font-size: 13px;
+}
+#bio dl {
+  display: grid;
+  grid-template-columns: 55px 1fr;
+  font-size: 14px;
+}
+dd {
+  margin: 0;
+}
+dt {
+  color: #678075;
+}
+#bio a {
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+#bio a:hover {
+  text-decoration: underline;
+}
+.social,
+.jump {
+  gap: 24px;
+}
+.jump {
+  justify-content: center;
+  margin: 0;
+  padding: 18px 0;
+  background: #e8eee580;
+}
+.line-arrow {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  vertical-align: middle;
+  transform: rotate(-45deg);
+}
+#bio h3 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 0 0 6px;
+}
+#bio h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.activity-card,
+.project-item,
+.talk-row,
+.timeline-card {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  padding: 22px 0;
+}
+.competition-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.competition-list li + li,
+.cve-intro,
+.project-links {
+  margin-top: 12px;
+}
+.cve-list {
+  margin-top: 10px;
+}
+.project-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 32px;
+}
+.project-item {
+  grid-template-columns: 26px 1fr;
+}
+.timeline-marker {
+  display: none;
+}
+.timeline-date br {
+  display: none;
+}
+.timeline-card {
+  grid-template-columns: 36% 1fr auto;
+}
+.project-number,
+.card-index {
+  font: italic 21px Georgia;
+  color: #9c7641;
+}
+.card-index {
+  display: block;
+}
+.tag-list span {
+  font-size: 12px;
+}
+.social a {
+  border-bottom: 1px solid #aabfb4;
+}
+
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  #profile,
+  .activity-card,
+  .project-list,
+  .talk-row,
+  .timeline-card {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .portrait {
+    height: 180px;
+    min-height: 0;
+  }
+  #bio section {
+    padding: 26px 0;
+  }
+  #bio h2 {
+    font-size: 35px;
+  }
+  .jump {
+    gap: 12px;
+  }
+  .jump a {
+    font-size: 12px !important;
+  }
+  .status-pill {
+    justify-self: start;
+  }
+  #bio {
+    margin-top: 25px;
+    font-size: 15px;
+  }
+}
+
+header nav {
+  margin-left: auto;
+}
+#bio section {
+  scroll-margin-top: 12px;
+}
+@media (max-width: 820px) {
+  nav .github {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  header nav {
+    margin-left: 0;
+  }
+}

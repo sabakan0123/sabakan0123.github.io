@@ -85,20 +85,6 @@ async function init() {
     await $("auth").onclick();
     return;
   }
-  if (
-    [
-      "#profile",
-      "#activities",
-      "#projects",
-      "#talks",
-      "#jobs",
-      "#cve-reports",
-      "#home",
-    ].includes(location.hash)
-  ) {
-    location.replace("/profile/" + location.hash);
-    return;
-  }
   const callback = location.hash.startsWith("#oauth:");
   const params = new URLSearchParams(
     callback ? location.hash.slice(7) : location.search,
@@ -153,6 +139,9 @@ async function init() {
     }
   $("auth").disabled = false;
   render();
+  // The asynchronous calendar changes the position of links below it.
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.closest("#bio")) target.scrollIntoView();
 }
 const dateKey = (d) =>
   [
