@@ -314,17 +314,14 @@ const addedDate = new Intl.DateTimeFormat("ja-JP", {
 function showFavorites() {
   const favorites = collections.favorites;
   const visible = favorites.map((item, i) => ({ item, i }));
-  if (favoriteOrder !== "manual") {
-    const sign = favoriteOrder === "new" ? -1 : 1;
-    visible.sort(
-      (a, b) =>
-        sign * ((a.item.addedAt ?? 0) - (b.item.addedAt ?? 0) || b.i - a.i),
-    );
-  }
+  const sign = favoriteOrder === "new" ? -1 : 1;
+  visible.sort(
+    (a, b) =>
+      sign * ((a.item.addedAt ?? 0) - (b.item.addedAt ?? 0) || b.i - a.i),
+  );
   const sortButtons = Object.entries({
     new: "New",
     old: "Old",
-    manual: "手動順",
   })
     .map(
       ([key, label]) =>
@@ -346,7 +343,7 @@ function showFavorites() {
  <a href="${esc(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer">
  <span class="fav-art" aria-hidden="true"></span>
  <span class="fav-body"><small>${esc(new URL(item.url).hostname)}${item.addedAt ? `　·　${addedDate.format(item.addedAt)} 追加` : ""}</small><strong>${esc(item.title)}</strong>${item.note ? `<span class="fav-note">${esc(item.note)}</span>` : ""}</span><span aria-hidden="true">↗</span></a>
- ${canEdit ? `<div class="fav-buttons">${favoriteOrder === "manual" ? `<button data-step="-1" data-index="${i}" aria-label="上へ" ${i === 0 ? "disabled" : ""}>↑</button><button data-step="1" data-index="${i}" aria-label="下へ" ${i === favorites.length - 1 ? "disabled" : ""}>↓</button>` : ""}<button data-editfav="${i}">編集</button></div>` : ""}</article>`,
+ ${canEdit ? `<div class="fav-buttons"><button data-editfav="${i}">編集</button></div>` : ""}</article>`,
             )
             .join("") +
           "</div>"
@@ -366,17 +363,6 @@ function showFavorites() {
   document
     .querySelectorAll("[data-editfav]")
     .forEach((b) => (b.onclick = () => editFavorite(+b.dataset.editfav)));
-  document.querySelectorAll("[data-step]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (!canEdit || busy) return;
-        const next = favorites.slice();
-        const i = +b.dataset.index,
-          j = i + Number(b.dataset.step);
-        [next[i], next[j]] = [next[j], next[i]];
-        saveLists({ favorites: next });
-      }),
-  );
 }
 function editFavorite(index) {
   if (!canEdit || busy) return;
@@ -449,7 +435,7 @@ function compare(a, b) {
 function sorter() {
   return (
     '<div class="sorter" role="group" aria-label="記事の並び順">' +
-    Object.entries({ new: "New", old: "Old", likes: "いいね順" })
+    Object.entries({ new: "New", old: "Old", likes: "Likes" })
       .map(
         ([k, label]) =>
           `<button data-sort="${k}" aria-pressed="${order === k}">${label}</button>`,
