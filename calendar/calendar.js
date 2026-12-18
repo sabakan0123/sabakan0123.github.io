@@ -304,28 +304,63 @@ function safeUrl(input) {
   } catch {}
   return "";
 }
+let favoriteOrder = "new";
+const addedDate = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 function showFavorites() {
   const favorites = collections.favorites;
+  const visible = favorites.map((item, i) => ({ item, i }));
+  if (favoriteOrder !== "manual") {
+    const sign = favoriteOrder === "new" ? -1 : 1;
+    visible.sort(
+      (a, b) =>
+        sign * ((a.item.addedAt ?? 0) - (b.item.addedAt ?? 0) || b.i - a.i),
+    );
+  }
+  const sortButtons = Object.entries({
+    new: "追加が新しい順",
+    old: "追加が古い順",
+    manual: "手動順",
+  })
+    .map(
+      ([key, label]) =>
+        `<button data-fav-sort="${key}" aria-pressed="${key === favoriteOrder}">${label}</button>`,
+    )
+    .join("");
   $("heading").innerHTML = "Reading <i>List</i>";
   $("subtitle").textContent = "好きな記事";
   document.title = "Sabakan. — Reading List";
   $("content").innerHTML =
-    `<div class="rec-head"><h2>Favorites <span>${favorites.length}</span></h2>${canEdit ? '<button class="primary" id="newFav">＋ 記事を追加</button>' : ""}</div>` +
+    `<div class="rec-head fav-heading"><h2>Favorites <span>${favorites.length}</span></h2><div class="sorter" role="group" aria-label="好きな記事の並び順">${sortButtons}</div>${canEdit ? '<button class="primary" id="newFav">＋ 記事を追加</button>' : ""}</div>` +
     (listsUnavailable
       ? ""
       : favorites.length
         ? '<div class="fav-list">' +
-          favorites
+          visible
             .map(
-              (item, i) => `<article class="favorite">
+              ({ item, i }) => `<article class="favorite">
  <a href="${esc(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer">
  <span class="fav-art" aria-hidden="true"></span>
- <span class="fav-body"><small>${esc(new URL(item.url).hostname)}</small><strong>${esc(item.title)}</strong>${item.note ? `<span class="fav-note">${esc(item.note)}</span>` : ""}</span><span aria-hidden="true">↗</span></a>
- ${canEdit ? `<div class="fav-buttons"><button data-step="-1" data-index="${i}" aria-label="上へ" ${i === 0 ? "disabled" : ""}>↑</button><button data-step="1" data-index="${i}" aria-label="下へ" ${i === favorites.length - 1 ? "disabled" : ""}>↓</button><button data-editfav="${i}">編集</button></div>` : ""}</article>`,
+ <span class="fav-body"><small>${esc(new URL(item.url).hostname)}${item.addedAt ? `　·　${addedDate.format(item.addedAt)} 追加` : ""}</small><strong>${esc(item.title)}</strong>${item.note ? `<span class="fav-note">${esc(item.note)}</span>` : ""}</span><span aria-hidden="true">↗</span></a>
+ ${canEdit ? `<div class="fav-buttons">${favoriteOrder === "manual" ? `<button data-step="-1" data-index="${i}" aria-label="上へ" ${i === 0 ? "disabled" : ""}>↑</button><button data-step="1" data-index="${i}" aria-label="下へ" ${i === favorites.length - 1 ? "disabled" : ""}>↓</button>` : ""}<button data-editfav="${i}">編集</button></div>` : ""}</article>`,
             )
             .join("") +
           "</div>"
         : '<div class="empty-fav"><span class="book" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M24 13Q14 7 4 10v26q10-3 20 3 10-6 20-3V10q-10-3-20 3v26M34 9v14l-4-3-4 3V12"/></svg></span>まだ記事がありません</div>');
+  document.querySelectorAll("[data-fav-sort]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        favoriteOrder = button.dataset.favSort;
+        showFavorites();
+        document
+          .querySelector('[data-fav-sort="' + favoriteOrder + '"]')
+          .focus({ preventScroll: true });
+      }),
+  );
   if (!canEdit) return;
   $("newFav").onclick = () => editFavorite(-1);
   document
@@ -377,8 +412,8 @@ function editFavorite(index) {
       return;
     }
     const next = favorites.slice();
-    if (index < 0) next.unshift({ title, url, note });
-    else next[index] = { title, url, note };
+    if (index < 0) next.unshift({ title, url, note, addedAt: Date.now() });
+    else next[index] = { ...item, title, url, note };
     saveLists({ favorites: next });
   };
 }
