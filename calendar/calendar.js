@@ -28,7 +28,7 @@ const random = () =>
   ).join("");
 let expiryTimer,
   pendingLogout = "";
-async function call(path, body, credential = session) {
+async function call(path, body, credential = session, signal) {
   const r = await fetch(api + path, {
     method: "POST",
     headers: {
@@ -38,7 +38,9 @@ async function call(path, body, credential = session) {
     body: JSON.stringify(body),
     redirect: "error",
     credentials: "omit",
-    signal: AbortSignal.timeout(20000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(13000)])
+      : AbortSignal.timeout(20000),
   });
   if (!r.ok) throw r.status;
   return r.json();
@@ -49,6 +51,7 @@ function lock() {
   canEdit = false;
   sha = "";
   collectionSha = "";
+  clearStock();
   $("auth").textContent = "GitHubでログイン";
   document.body.classList.add("reader");
   modal.close();
@@ -163,8 +166,17 @@ async function init() {
         code,
         verifier: pending.verifier,
         collections: true,
+        stock: true,
       });
       if (!result.collections || !result.collectionSha) throw 502;
+      if (
+        !Array.isArray(result.stock?.ideas) ||
+        !Number.isInteger(result.stock.version)
+      )
+        throw 502;
+      ideas = result.stock.ideas;
+      stockVersion = result.stock.version;
+      stockOpen = true;
       collections = result.collections;
       collectionSha = result.collectionSha;
       if (
@@ -177,7 +189,9 @@ async function init() {
       canEdit = true;
       document.body.classList.remove("reader");
       $("auth").textContent = "ログアウト";
-      status("Sabakan として編集中 ・ 予定も一般公開されます。");
+      status(
+        "Sabakan として編集中 ・ カレンダーに登録した予定は公開されます。",
+      );
       expiryTimer = setTimeout(function expire() {
         if (busy) {
           expiryTimer = setTimeout(expire, 1000);
@@ -364,6 +378,84 @@ function showFavorites() {
     .querySelectorAll("[data-editfav]")
     .forEach((b) => (b.onclick = () => editFavorite(+b.dataset.editfav)));
 }
+function connectTitle() {
+  const field = $("favURL"),
+    title = $("favTitle"),
+    hint = $("lookupHint"),
+    retry = $("lookupAgain");
+  let task,
+    timer,
+    auto = "",
+    revision = 0;
+  function schedule(force = false) {
+    clearTimeout(timer);
+    task?.abort();
+    const url = safeUrl(field.value),
+      id = ++revision;
+    if (!force && title.value === auto) title.value = "";
+    auto = "";
+    hint.textContent = "";
+    retry.hidden = true;
+    if (!url) return;
+    if (!force && title.value.trim()) {
+      retry.hidden = false;
+      return;
+    }
+    const initial = title.value;
+    hint.textContent = "タイトルを取得中…";
+    timer = setTimeout(
+      async () => {
+        task = new AbortController();
+        try {
+          if (!canEdit || !modal.open || !field.isConnected) return;
+          const { title: value } = await call(
+            "/title",
+            { url },
+            session,
+            task.signal,
+          );
+          if (!value) throw Error();
+          if (id !== revision || title.value !== initial || !modal.open) return;
+          title.value = auto = value;
+          title.style.height = "auto";
+          title.style.height = Math.min(title.scrollHeight + 3, 170) + "px";
+          hint.textContent = "タイトルを取得しました";
+          retry.hidden = false;
+        } catch (e) {
+          if (id !== revision) return;
+          hint.textContent =
+            e === 429
+              ? "60秒後に再取得できます。"
+              : "取得できませんでした。手入力できます。";
+          retry.hidden = false;
+        }
+      },
+      force ? 0 : 520,
+    );
+  }
+  field.oninput = () => schedule();
+
+  title.oninput = () => {
+    revision++;
+    clearTimeout(timer);
+    task?.abort();
+    auto = "";
+    hint.textContent = "";
+    retry.hidden = !safeUrl(field.value);
+  };
+  retry.hidden = !field.value;
+  retry.onclick = () => schedule(true);
+  modal.addEventListener(
+    "close",
+    () => {
+      revision++;
+      clearTimeout(timer);
+      task?.abort();
+    },
+    { once: true },
+  );
+}
+
 function editFavorite(index) {
   if (!canEdit || busy) return;
   const favorites = collections.favorites.slice();
@@ -372,10 +464,11 @@ function editFavorite(index) {
     index < 0 ? "好きな記事を追加" : "好きな記事を編集",
     `<form id="favForm">
  <label>記事URL<input id="favURL" type="url" maxlength="2048" placeholder="https://" required value="${esc(item.url)}"></label>
- <label>タイトル<input id="favTitle" required maxlength="250" value="${esc(item.title)}"></label>
+ <div class="lookup"><span id="lookupHint" role="status"></span><button id="lookupAgain" type="button">再取得</button></div><label>タイトル<textarea id="favTitle" required maxlength="250" rows="2" placeholder="URLから自動取得">${esc(item.title)}</textarea></label>
  <label>ひとこと（任意）<textarea rows="3" id="favNote" maxlength="400">${esc(item.note)}</textarea></label>
  <p class="hint">ひとことを含めて公開されます。</p><p role="alert" class="danger" id="favError"></p><div class="actions">${index >= 0 ? '<button type="button" class="danger" id="removeFav">削除</button>' : ""}<button class="primary right">保存</button></div></form>`,
   );
+  connectTitle();
   if (index >= 0)
     $("removeFav").onclick = () => {
       if (canEdit && confirm("好きな記事から削除しますか？")) {
@@ -579,6 +672,136 @@ function readView() {
   recommended = ["#favorites", "#recommendations"].includes(location.hash);
   archive = location.hash === "#articles" || location.hash === "#information";
 }
+let ideas = [],
+  stockVersion = 0;
+function clearStock() {
+  ideas = [];
+  stockVersion = 0;
+  stockOpen = false;
+  draftTitle = "";
+  ideaSort = "new";
+  modal.replaceChildren();
+  $("stockBox")?.remove();
+}
+async function writeStock(next) {
+  const result = await call("/ideas", { ideas: next, version: stockVersion });
+  ideas = next;
+  stockVersion = result.version;
+}
+async function saveIdeas(next, adding = false) {
+  if (!canEdit || busy) return;
+  busy = true;
+  const controls = [
+    ...document.querySelectorAll(
+      "#auth,#stockBox input,#stockBox button,dialog input,dialog button",
+    ),
+  ].filter((b) => !b.disabled);
+  controls.forEach((b) => (b.disabled = true));
+  modal.oncancel = (e) => e.preventDefault();
+  try {
+    await writeStock(next);
+    modal.close();
+    stockOpen = true;
+    if (adding) draftTitle = "";
+    render();
+    if (adding) $("ideaTitle")?.focus();
+    status("書く予定を保存しました。");
+  } catch (e) {
+    if (e === 401 || e === 403) {
+      lock();
+      status("編集時間が終了しました。再ログインしてください。");
+      return;
+    }
+    const message =
+      e === 409
+        ? "別の画面で更新されました。入力内容を控えて再ログインしてください。"
+        : e === 429
+          ? "60秒後にもう一度お試しください。"
+          : "書く予定を保存できませんでした。";
+    status(message);
+    alert(message);
+  } finally {
+    busy = false;
+    controls.forEach((b) => (b.disabled = false));
+    modal.oncancel = null;
+  }
+}
+function scheduleIdea(index, day, title, site) {
+  if (!canEdit || busy) return;
+  if (records.some((r) => r[0] === day && r[1] === title && r[2] === site))
+    return alert("同じ予定が登録済みです。");
+  save(day, [...records, [day, title, site, ""]], index);
+}
+let stockOpen = false,
+  ideaSort = "new",
+  draftTitle = "";
+function drawStock() {
+  if (!canEdit || author || archive || recommended) return;
+  const items = ideas.map((x, i) => ({ x, i }));
+  if (ideaSort === "old") items.reverse();
+  const box = document.createElement("details");
+  box.id = "stockBox";
+  box.open = stockOpen;
+  box.ontoggle = () => {
+    if (box.isConnected) stockOpen = box.open;
+  };
+  box.innerHTML = `<summary>書く予定 <span class="stock-count">${ideas.length}</span><span class="stock-private"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>自分のみ</span></summary>
+ <div id="stockPanel"><form id="quick" class="quick"><input id="ideaTitle" maxlength="250" required value="${esc(draftTitle)}" placeholder="書きたい記事のタイトル" aria-label="書きたい記事のタイトル" autocomplete="off"><button class="primary">＋ ストック</button></form>
+ ${ideas.length > 1 ? `<div class="stock-toolbar"><div class="sorter" aria-label="追加順" role="group"><button data-order="new" aria-pressed="${ideaSort === "new"}">New</button><button data-order="old" aria-pressed="${ideaSort === "old"}">Old</button></div></div>` : ""}
+ <div class="stockRows">${items.map(({ x, i }) => `<article class="stockRow"><div><small>${addedDate.format(x.time)} 追加</small><strong>${esc(x.title)}</strong></div><div class="stockTools"><button data-revise="${i}">編集</button><button class="box" data-plan="${i}">日付を決める →</button></div></article>`).join("")}</div></div>`;
+  $("content").querySelector(".grid").before(box);
+  $("ideaTitle").oninput = (e) => (draftTitle = e.target.value);
+  $("quick").onsubmit = (e) => {
+    e.preventDefault();
+    const title = $("ideaTitle").value.trim();
+    if (!title || !canEdit || busy) return;
+    saveIdeas([{ title, time: Date.now() }, ...ideas], true);
+  };
+  box.querySelectorAll("[data-order]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        ideaSort = b.dataset.order;
+        stockOpen = true;
+        render();
+      }),
+  );
+  box
+    .querySelectorAll("[data-revise]")
+    .forEach((b) => (b.onclick = () => editIdea(+b.dataset.revise, false)));
+  box
+    .querySelectorAll("[data-plan]")
+    .forEach((b) => (b.onclick = () => editIdea(+b.dataset.plan, true)));
+}
+function editIdea(index, plan) {
+  if (!canEdit || busy) return;
+  const item = ideas[index];
+  popup(
+    plan ? "カレンダーに登録" : "タイトルを編集",
+    `<form id="ideaForm"><label>タイトル<input id="draftName" autocomplete="off" value="${esc(item.title)}" required maxlength="250"></label>
+ ${plan ? `<label>執筆予定日<input type="date" min="1000-01-01" max="9999-12-31" id="planDate" value="${dateKey(month).slice(0, 7) === today.slice(0, 7) ? today : dateKey(month)}" required></label><label>投稿先<input list="platforms" id="planSite" value="Qiita" required maxlength="80"><datalist id="platforms"><option>Qiita</option><option>Zenn</option><option>note</option><option>個人サイト</option></datalist></label>` : ""}
+ ${plan ? '<p class="hint">タイトル・日付・投稿先を公開カレンダーとGitHubに保存します。</p>' : ""}<div class="actions">${plan ? "" : '<button class="danger" type="button" id="removeIdea">削除</button>'}<button class="primary right">${plan ? "予定を公開" : "保存"}</button></div></form>`,
+  );
+  if (!plan)
+    $("removeIdea").onclick = () => {
+      if (canEdit && confirm("このストックを削除しますか？")) {
+        saveIdeas(ideas.filter((_, i) => i !== index));
+      }
+    };
+  $("ideaForm").onsubmit = (e) => {
+    e.preventDefault();
+    const title = $("draftName").value.trim();
+    if (!canEdit || !title) return;
+    if (plan) {
+      const day = $("planDate").value,
+        site = $("planSite").value.trim();
+      if (!site) return;
+      scheduleIdea(index, day, title, site);
+    } else {
+      saveIdeas(ideas.map((x, i) => (i === index ? { ...x, title } : x)));
+    }
+  };
+}
+
 function render() {
   const currentView = recommended
     ? "recommended"
@@ -695,6 +918,7 @@ function render() {
   }
   $("content").innerHTML = html;
   bindTools();
+  drawStock();
   if (!archive) {
     $("prev").onclick = () => {
       month.setMonth(m - 1);
@@ -831,7 +1055,7 @@ function edit(i, d) {
   };
 }
 
-async function save(d, rows) {
+async function save(d, rows, ideaIndex = -1) {
   if (!canEdit || busy) return;
   busy = true;
   $("auth").disabled = true;
@@ -843,13 +1067,26 @@ async function save(d, rows) {
     const result = await call("/save", { sha, rows });
     sha = result.sha;
     records = rows;
+    let removalFailed = false;
+    if (ideaIndex >= 0) {
+      try {
+        await writeStock(ideas.filter((_, i) => i !== ideaIndex));
+        stockOpen = false;
+      } catch {
+        removalFailed = true;
+      }
+    }
     updateCalendar();
     modal.close();
     month = new Date(d.slice(0, 7) + "-01T00:00");
     recommended = author = archive = false;
     history.replaceState(null, "", "/");
     render();
-    status("保存しました。公開ページへの反映には少し時間がかかります。");
+    status(
+      removalFailed
+        ? "予定は公開済みです。ストックの削除に失敗しました。再ログインして確認してください。"
+        : "保存しました。公開ページへの反映には少し時間がかかります。",
+    );
   } catch (e) {
     const msg =
       e === 429
@@ -966,6 +1203,9 @@ shortcuts.forEach((link, i) =>
 window.addEventListener("scroll", scheduleHighlight, { passive: true });
 window.addEventListener("resize", scheduleHighlight);
 init();
+window.addEventListener("pagehide", () => {
+  if (canEdit) clearStock();
+});
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
 });
