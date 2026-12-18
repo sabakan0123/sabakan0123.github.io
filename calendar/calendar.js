@@ -322,8 +322,8 @@ function showFavorites() {
     );
   }
   const sortButtons = Object.entries({
-    new: "追加が新しい順",
-    old: "追加が古い順",
+    new: "New",
+    old: "Old",
     manual: "手動順",
   })
     .map(
@@ -449,7 +449,7 @@ function compare(a, b) {
 function sorter() {
   return (
     '<div class="sorter" role="group" aria-label="記事の並び順">' +
-    Object.entries({ new: "新しい順", old: "古い順", likes: "いいね順" })
+    Object.entries({ new: "New", old: "Old", likes: "いいね順" })
       .map(
         ([k, label]) =>
           `<button data-sort="${k}" aria-pressed="${order === k}">${label}</button>`,
@@ -466,7 +466,7 @@ function jumpLinks() {
     [rows[0], rows.at(-1)]
       .map(
         (r, i) =>
-          `<button data-jump="${data.indexOf(r)}"><span>${i ? "最古" : "最新"}</span><time>${r[0].replaceAll("-", ".")}</time><strong>${esc(r[1])}</strong><b aria-hidden="true">→</b></button>`,
+          `<button data-jump="${data.indexOf(r)}"><span>${i ? "Old" : "New"}</span><time>${r[0].replaceAll("-", ".")}</time><strong>${esc(r[1])}</strong><b aria-hidden="true">→</b></button>`,
       )
       .join("") +
     "</div>"
