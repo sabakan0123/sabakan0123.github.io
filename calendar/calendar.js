@@ -1,3 +1,10 @@
+import { resolvePlans } from "./publications.js";
+let publicPosts = [],
+  resolvedRows = [];
+function updateCalendar() {
+  resolvedRows = resolvePlans(records, publicPosts, feed?.rows);
+  data = mergeAdvent(resolvedRows, feed);
+}
 import { articleId, loadAdvent, mergeAdvent } from "./advent.js";
 let records = [],
   feed = null;
@@ -120,7 +127,7 @@ async function init() {
     return;
   }
   const loadingFeed = loadAdvent(api);
-  const loadingLikes = fetch(api + "/likes", {
+  const loadingPublications = fetch(api + "/publications", {
     credentials: "omit",
     signal: AbortSignal.timeout(2600),
   })
@@ -201,9 +208,11 @@ async function init() {
       status("記事を取得できません。ページを再読み込みしてください。");
     }
   await listsReady;
-  likes = await loadingLikes;
+  const publications = await loadingPublications;
+  likes = publications.counts || {};
+  publicPosts = Array.isArray(publications.rows) ? publications.rows : [];
   feed = await loadingFeed;
-  data = mergeAdvent(records, feed);
+  updateCalendar();
   $("auth").disabled = false;
   readView();
   render();
@@ -431,7 +440,7 @@ function jumpLinks() {
 function recommendations() {
   const picks = selectedPosts();
   if (!picks.length && !canEdit) return "";
-  return `<section class="recommend"><div class="rec-head"><h2>Recommendations <small>読んでほしい記事</small></h2>${canEdit ? '<button id="choose">おすすめを編集</button>' : ""}</div><div class="picks">${picks.map((r, i) => `<button class="pick" data-id="${data.indexOf(r)}"><span class="painting"><span>${esc(r[2])}</span>${popularity(r) != null ? `<span aria-label="${popularity(r)}いいね">♥ ${popularity(r)}</span>` : ""}</span><span class="pick-body"><small>${r[0].replaceAll("-", ".")}</small><strong>${esc(r[1])}</strong><b aria-hidden="true">↗</b></span></button>`).join("")}</div></section>`;
+  return `<section class="recommend"><div class="rec-head"><h2>Recommendations <small>読んでほしい記事</small></h2>${canEdit ? '<button id="choose">おすすめを編集</button>' : ""}</div><div class="picks">${picks.map((r, i) => `<button class="pick" data-id="${data.indexOf(r)}"><span class="painting"><span>${esc(r[2] === "NTT docomo Business Engineers' Blog" ? "NTT docomo Business" : r[2])}</span>${popularity(r) != null ? `<span aria-label="${popularity(r)}いいね">♥ ${popularity(r)}</span>` : ""}</span><span class="pick-body"><small>${r[0].replaceAll("-", ".")}</small><strong>${esc(r[1])}</strong><b aria-hidden="true">↗</b></span></button>`).join("")}</div></section>`;
 }
 function choose() {
   if (!canEdit || busy) return;
@@ -744,8 +753,8 @@ function edit(i, d) {
   const index =
     i < 0
       ? -1
-      : records.includes(data[i])
-        ? records.indexOf(data[i])
+      : resolvedRows.includes(data[i])
+        ? resolvedRows.indexOf(data[i])
         : records.findIndex((r) => r[3] && r[3] === data[i][3]);
   if (i >= 0 && index < 0) return;
   let [, t, p, u] = data[i] || [d, "", "Qiita", ""];
@@ -761,7 +770,7 @@ function edit(i, d) {
       esc(p) +
       '"><datalist id="sites"><option>Qiita</option><option>Zenn</option><option>note</option><option>GitHub</option><option>個人サイト</option></datalist></label><label>記事URL<input id="url" type="url" placeholder="https://" value="' +
       esc(u) +
-      '"></label><p class="hint">URLが空欄なら執筆予定、入力すると公開済みとして表示します。予定も含めて公開サイトとGitHubに保存します。</p><div class="actions">' +
+      '"></label><p class="hint">URLが空欄なら執筆予定です。Qiita・Zennは同じタイトルの公開記事を自動で反映します。予定も公開されます。</p><div class="actions">' +
       (i >= 0
         ? '<button type="button" id="del" class="danger">削除</button>'
         : "") +
@@ -787,6 +796,8 @@ function edit(i, d) {
       return alert("http または https のURLを入力してください。");
     if (feed?.rows.some((r) => articleId(r[3]) === articleId(row[3])))
       return alert("このURLはQiitaから同期済みです。");
+    if (row[3] && resolvedRows.some((r, j) => j !== index && r[3] === row[3]))
+      return alert("このURLは登録済みです。");
     const advent = $("advent").value;
     if (advent) {
       if (!/^\d{4}-12-(0[1-9]|1\d|2[0-5])$/.test(advent))
@@ -811,7 +822,7 @@ async function save(d, rows) {
     const result = await call("/save", { sha, rows });
     sha = result.sha;
     records = rows;
-    data = mergeAdvent(records, feed);
+    updateCalendar();
     modal.close();
     month = new Date(d.slice(0, 7) + "-01T00:00");
     recommended = author = archive = false;

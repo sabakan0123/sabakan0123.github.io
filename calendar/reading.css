@@ -536,3 +536,14 @@
     font-size: 12px;
   }
 }
+.painting span:first-child {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .painting span:first-child {
+    font-size: 10px;
+    line-height: 1.4;
+    border-radius: 10px;
+  }
+}
