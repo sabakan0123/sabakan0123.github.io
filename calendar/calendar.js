@@ -10,8 +10,8 @@ let records = [],
   feed = null;
 const $ = (id) => document.getElementById(id),
   modal = $("modal");
-const api = "https://sabakan-calendar-auth.sabakan0123.workers.dev";
-const client = "Iv23liJCqXGLB78j9ATd";
+// The public endpoint is also pinned by connect-src in the page's CSP.
+const api = new URL($("calendar-api").href).origin;
 let data = [],
   month = new Date(),
   archive = false,
@@ -85,6 +85,15 @@ $("auth").onclick = async () => {
   if (canEdit || pendingLogout) return logout();
   $("auth").disabled = true;
   try {
+    const config = await fetch(api + "/oauth-config", {
+      credentials: "omit",
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!config.ok) throw Error();
+    const { clientId } = await config.json();
+    if (typeof clientId !== "string" || !clientId) throw Error();
     const state = random(),
       verifier = random();
     const bytes = await crypto.subtle.digest(
@@ -107,7 +116,7 @@ $("auth").onclick = async () => {
     location.assign(
       "https://github.com/login/oauth/authorize?" +
         new URLSearchParams({
-          client_id: client,
+          client_id: clientId,
           redirect_uri: "https://sabakan0123.github.io/calendar/",
           state,
           code_challenge: challenge,
@@ -115,23 +124,25 @@ $("auth").onclick = async () => {
           allow_signup: "false",
         }),
     );
+    return true;
   } catch {
     $("auth").disabled = false;
     status(
-      "ログインを開始できません。ブラウザのストレージ設定をご確認ください。",
+      "ログインを開始できません。通信状況とブラウザのストレージ設定をご確認ください。",
     );
   }
 };
 async function init() {
-  if (location.hash === "#login" && !location.search) {
+  const loginRequested = location.hash === "#login" && !location.search;
+  if (loginRequested) {
     history.replaceState(null, "", location.pathname);
     status("GitHubで本人確認を行います…");
-    await $("auth").onclick();
-    return;
+    if (await $("auth").onclick()) return;
   }
   const loadingFeed = loadAdvent(api);
   const loadingPublications = fetch(api + "/publications", {
     credentials: "omit",
+    redirect: "error",
     signal: AbortSignal.timeout(2600),
   })
     .then((r) => (r.ok ? r.json() : {}))
@@ -159,6 +170,8 @@ async function init() {
       if (
         !pending ||
         pending.state !== params.get("state") ||
+        !Number.isSafeInteger(pending.time) ||
+        pending.time > Date.now() ||
         Date.now() - pending.time > 600000
       )
         throw 401;
@@ -202,7 +215,9 @@ async function init() {
           status("編集時間が終了しました。再ログインしてください。");
         }
       }, 1800000);
-    } else status(params.has("error") ? "ログインをキャンセルしました。" : "");
+    } else if (!loginRequested) {
+      status(params.has("error") ? "ログインをキャンセルしました。" : "");
+    }
   } catch (e) {
     status(
       e === 429
@@ -860,9 +875,7 @@ function render() {
         '</span><span><i class="dot gold"></i>執筆予定 ' +
         current.filter((r) => !r[3]).length +
         "</span></div>") +
-    '<button class="primary" id="add" style="margin-left:' +
-    (archive ? "0" : "10px") +
-    '" aria-label="記事を追加"><span style="font-size:21px">＋</span>記事を追加</button></div>';
+    '<button class="primary" id="add" aria-label="記事を追加"><span>＋</span>記事を追加</button></div>';
   if (archive) html += entries(posts);
   else {
     html +=

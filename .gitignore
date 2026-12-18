@@ -1,0 +1,6 @@
+.wrangler/
+.dev.vars*
+.env*
+client.json
+*.key
+*.pem

@@ -181,6 +181,12 @@ h2 span {
   background: #31756a;
   color: white;
 }
+.legend + #add {
+  margin-left: 10px;
+}
+#add span {
+  font-size: 21px;
+}
 .legend {
   display: flex;
   gap: 17px;

@@ -11,10 +11,17 @@
   />
   <meta name="referrer" content="no-referrer" /><meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://sabakan-calendar-auth.sabakan0123.workers.dev; img-src 'self'; base-uri 'none'; form-action 'none'"
-  /><link rel="icon" href="/assets/cat.svg" /><link
+    content="default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://sabakan-calendar-auth.sabakan0123.workers.dev; img-src 'self'; base-uri 'none'; form-action 'none'"
+  />
+  <link
+    id="calendar-api"
+    rel="preconnect"
+    href="https://sabakan-calendar-auth.sabakan0123.workers.dev"
+    crossorigin
+  />
+  <link rel="icon" href="/assets/cat.svg" /><link
     rel="stylesheet"
-    href="/calendar/calendar.css?v=11"
+    href="/calendar/calendar.css?v=12"
   />
   <link rel="stylesheet" href="/calendar/reading.css?v=4" />
   <link rel="stylesheet" href="/calendar/stock.css?v=1" />
@@ -446,6 +453,6 @@
       <span>© 2026 Sabakan</span><a href="#top">ページ上部へ ↑</a>
     </footer>
     <dialog id="modal"></dialog>
-    <script type="module" src="/calendar/calendar.js?v=18"></script>
+    <script type="module" src="/calendar/calendar.js?v=19"></script>
   </body>
 </html>

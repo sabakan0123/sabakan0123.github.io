@@ -9,6 +9,7 @@ export async function loadAdvent(api) {
   try {
     const response = await fetch(api + "/advent", {
       credentials: "omit",
+      redirect: "error",
       signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) return null;
